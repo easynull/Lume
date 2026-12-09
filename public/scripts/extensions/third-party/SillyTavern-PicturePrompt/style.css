@@ -1,0 +1,506 @@
+.picture-prompt-images-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+.picture-prompt-image-card {
+    background: var(--term-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.picture-prompt-image-card .card-image-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+}
+
+.picture-prompt-image-card .card-image-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.picture-prompt-image-card .card-label-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 0.3rem 0.4rem;
+    font-size: 0.75rem;
+    color: #fff;
+    background: linear-gradient(transparent, rgba(0,0,0,0.75));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.picture-prompt-image-card .card-label-overlay.pp-label-edit {
+    cursor: pointer;
+}
+
+.picture-prompt-image-card:hover .card-label-overlay {
+    opacity: 1;
+}
+
+.picture-prompt-image-card .card-body {
+    padding: 0.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    flex: 1;
+}
+
+.picture-prompt-image-card .card-actions {
+    display: flex;
+    gap: 0.3rem;
+    margin-top: auto;
+}
+
+.picture-prompt-image-card .card-actions button {
+    flex: 1;
+    padding: 0.25rem 0.3rem;
+    font-size: 0.7rem;
+    min-height: 0;
+    line-height: 1.2;
+}
+
+.picture-prompt-image-card .card-actions .btn-load {
+    color: var(--text-color-accent);
+    border-color: var(--text-color-accent);
+}
+
+.picture-prompt-image-card .card-actions .btn-delete {
+    color: #e55;
+    border-color: #e55;
+}
+
+.picture-prompt-image-card .card-actions .btn-edit-label {
+    color: var(--text-color);
+    border-color: var(--border-color);
+    font-size: 0.8rem;
+    line-height: 1;
+}
+
+.pp-img-toggle-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0.25rem 0.3rem;
+    font-size: 0.7rem;
+    line-height: 1.2;
+    min-height: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--text-color);
+    flex: 1;
+}
+
+.pp-img-toggle-label:has(input:checked) {
+    color: var(--text-color-accent);
+    border-color: var(--text-color-accent);
+}
+
+.pp-img-toggle-label input {
+    margin: 0;
+    cursor: pointer;
+}
+
+.pp-toggle-on,
+.pp-toggle-off {
+    font-size: 0.7rem;
+    user-select: none;
+    pointer-events: none;
+}
+
+.pp-img-toggle-label:has(input:not(:checked)) .pp-toggle-on {
+    display: none;
+}
+
+.pp-img-toggle-label:has(input:checked) .pp-toggle-off {
+    display: none;
+}
+
+/* ── Extra Images section in Persona Panel ── */
+
+.pp-extra-images-section {
+    margin-top: 0.5rem;
+}
+
+.pp-extra-images-avatar-label {
+    font-size: 0.85em;
+    color: var(--text-color-dim);
+    padding: 0.25rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.pp-extra-images-avatar-label i {
+    color: var(--text-color-accent);
+}
+
+/* ── Inline Label Editing ── */
+
+.pp-label-edit.pp-editing {
+    padding: 0;
+    background: rgba(0,0,0,0.85);
+    display: flex;
+    align-items: flex-end;
+}
+
+.pp-label-input {
+    width: 100%;
+    border: none;
+    padding: 0.3rem 0.4rem;
+    font-size: 0.75rem;
+    color: #fff;
+    background: rgba(255,255,255,0.12);
+    border-radius: 0;
+    outline: 1px solid var(--text-color-accent);
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+.pp-label-input:focus {
+    outline: 1px solid var(--text-color-accent);
+}
+
+.picture-prompt-image-card .card-label-overlay.pp-editing {
+    opacity: 1;
+}
+
+/* ── Character Gallery Inject Mode ── */
+
+.pp-gallery-inject-btn {
+    cursor: pointer;
+    font-size: 1.1rem;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pp-gallery-inject-btn.warning {
+    opacity: 1;
+    filter: unset;
+    color: #ffd700;
+    text-shadow: 0 0 8px rgba(255, 215, 0, 0.6);
+}
+
+/* Highlight selected gallery thumbnails */
+.pp-inject-active .nGY2GThumbnail {
+    pointer-events: none;
+}
+
+.pp-gallery-selected {
+    outline: 3px solid #ffd700;
+    outline-offset: -3px;
+    box-shadow: 0 0 14px rgba(255, 215, 0, 0.5), inset 0 0 8px rgba(255, 215, 0, 0.15);
+    position: relative;
+}
+
+/* ── Gallery Image Label Overlay ── */
+
+.pp-gallery-label-btn {
+    position: fixed;
+    font-size: 0.9rem;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 10002;
+    color: #ffd700;
+    text-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
+    background: rgba(0, 0, 0, 0.55);
+    border-radius: 4px;
+    padding: 2px 3px;
+    display: none;
+    pointer-events: auto;
+}
+
+.pp-gallery-label-btn.visible {
+    display: block;
+}
+
+.pp-gallery-label-overlay {
+    position: fixed;
+    z-index: 10001;
+    padding: 0.3rem 0.4rem;
+    font-size: 0.75rem;
+    color: #fff;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: none;
+    pointer-events: auto;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.pp-gallery-label-overlay.visible {
+    display: block;
+}
+
+.pp-gallery-label-overlay.pp-editing {
+    padding: 0;
+    background: rgba(0, 0, 0, 0.85);
+    display: flex;
+    align-items: flex-end;
+}
+
+.pp-gallery-label-overlay .pp-label-input,
+.pp-gallery-label-overlay .pp-label-input:focus {
+    width: 100%;
+    border: none !important;
+    padding: 0.3rem 0.4rem;
+    font-size: 0.75rem;
+    color: #fff;
+    background: transparent;
+    border-radius: 0;
+    outline: none !important;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+/* ── Lorebook image section ── */
+
+.pp-lorebook-images {
+    margin-top: 0.5rem;
+    width: 100%;
+}
+
+.pp-lorebook-images .inline-drawer-content {
+    padding-top: 0.5rem;
+}
+
+.pp-lorebook-images .card-actions .btn-delete {
+    color: #e55;
+    border-color: #e55;
+}
+
+/* ── Drag-to-Reorder ── */
+
+.picture-prompt-image-card.pp-dragging {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.2);
+    border-color: var(--text-color-accent);
+    opacity: 0.92;
+}
+
+.picture-prompt-image-card.pp-placeholder {
+    background: transparent;
+    border: 2px dashed var(--border-color);
+    border-radius: 6px;
+    opacity: 0.55;
+    cursor: default;
+}
+
+/* ── Settings Panel ── */
+
+#picture-prompt-settings .inline-drawer-content {
+    font-size: 0.92em;
+}
+
+#picture-prompt-settings hr {
+    margin: 0.15rem 0;
+}
+
+.pp-settings-group {
+    padding: 0.2rem 0 0.15rem 0;
+}
+
+.pp-settings-group + .pp-settings-group {
+    border-top: none;
+}
+
+.pp-master-group {
+    padding: 0 0 0.15rem 0;
+    margin-bottom: 0.1rem;
+}
+
+.pp-setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 1.65rem;
+    margin: 0;
+    gap: 0.75rem;
+}
+
+.pp-setting-row .checkbox_label {
+    font-size: 0.88em;
+    opacity: 0.85;
+}
+
+.pp-sub-row {
+    display: flex;
+    align-items: center;
+    margin: -0.25rem 0 0.2rem 1.5rem;
+    gap: 0.4rem;
+}
+
+.pp-sub-row .text_pole {
+    flex: 1;
+}
+
+.pp-sub-label {
+    font-size: 0.9em;
+    color: var(--text-color-dim);
+    white-space: nowrap;
+}
+
+.pp-counter {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.85em;
+    color: var(--text-color-dim);
+    flex-shrink: 0;
+}
+
+.pp-counter input {
+    width: 3.5em;
+    text-align: center;
+}
+
+.pp-right-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+}
+
+.pp-quality-select {
+    font-size: 0.8em;
+    padding: 4px;
+    height: auto;
+    width: auto;
+    max-width: 100px;
+}
+
+.pp-estimate {
+    margin-top: 0.1rem;
+    padding-top: 0.15rem;
+}
+
+.pp-estimate-header {
+    color: var(--text-color-dim);
+}
+
+.pp-token-count {
+    margin-left: 0.5em;
+    font-weight: 600;
+    font-size: 0.92em;
+}
+
+.pp-breakdown {
+    color: var(--text-color-dim);
+    line-height: 1.3;
+}
+
+/* ── Post-generation injection indicator ── */
+
+.pp-injection-indicator {
+    font-size: 0.75em;
+    opacity: 0.55;
+    color: var(--text-color-dim, #888);
+    text-align: right;
+    margin-top: 0.4em;
+    line-height: 1.4;
+    user-select: none;
+}
+
+/* ── Position toggle button (S/U) ── */
+
+.pp-position-btn {
+    font-size: 0.78em;
+    padding: 1px 5px;
+    height: auto;
+    min-width: 20px;
+    cursor: pointer;
+    font-family: monospace;
+    font-weight: 600;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    background: var(--bg);
+    color: var(--text-color-dim);
+    line-height: 1.3;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.pp-position-btn:hover {
+    border-color: var(--text-color);
+    color: var(--text-color);
+}
+
+.pp-position-btn.pp-position-user {
+    color: var(--text-color-accent, #7baaf7);
+    border-color: var(--text-color-accent, #7baaf7);
+}
+
+/* ── Image Preprocessing Dialog ── */
+
+.pp-prep-file-list {
+    margin: 8px 0 12px;
+}
+
+.pp-prep-file-row {
+    padding: 6px 8px;
+    border-radius: 4px;
+    margin-bottom: 4px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pp-prep-preview {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.pp-prep-file-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    text-align: center;
+}
+
+.pp-prep-file-dims {
+    font-size: 11px;
+    opacity: 0.7;
+}
+
+.pp-prep-file-row.pp-prep-accepted {
+    color: #4caf50;
+    background: rgba(76, 175, 80, 0.08);
+}
+
+.pp-prep-file-row.pp-prep-warning {
+    color: #ff9800;
+    background: rgba(255, 152, 0, 0.08);
+}
+
+.pp-prep-file-row.pp-prep-rejected {
+    color: #f44336;
+    background: rgba(244, 67, 54, 0.08);
+}
+
+.pp-prep-file-reason {
+    opacity: 0.85;
+}

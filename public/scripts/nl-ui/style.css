@@ -1,0 +1,1810 @@
+:root { --nlui-accent: #8b5cf6; --nlui-accent2: #e879f9; --nlui-accent-soft: color-mix(in srgb, var(--nlui-accent) 45%, white); }
+/* Lume: header and minimal round composer */
+body.nlui {
+    --nlui-bg: rgba(34, 35, 43, .92);
+    --nlui-card: #2a2b35;
+    --nlui-line: rgba(255, 255, 255, .08);
+    --nlui-tile-radius: 18px; /* every tile / card in panels (reference: the character editor) */
+    --nlui-hover: rgba(255, 255, 255, .07);
+    --nlui-text: #e6e6ee;
+    --nlui-muted: #9a9aab;
+}
+
+/* ---------- Header ---------- */
+#nlui-header { display: none; }
+body.nlui-in-chat #nlui-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: var(--nlui-header);
+    padding: 0 max(12px, calc((100% - 900px) / 2));
+    z-index: 3006;
+    background: var(--nlui-bg);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--nlui-line);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .25);
+    color: var(--nlui-text);
+}
+body.nlui-in-chat { --topBarBlockSize: var(--nlui-header) !important; }
+body.nlui-in-chat #top-bar { background: transparent !important; border: 0 !important; box-shadow: none !important; pointer-events: none; }
+body.nlui-in-chat #top-settings-holder { background: transparent !important; border: 0 !important; }
+body.nlui-in-chat #top-settings-holder > .drawer > .drawer-toggle { visibility: hidden; }
+body.nlui-in-chat #top-settings-holder .drawer-content,
+body.nlui-in-chat #left-nav-panel,
+body.nlui-in-chat #right-nav-panel {
+    pointer-events: auto;
+}
+
+.nlui-back {
+    justify-self: start;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: none; border: 0; color: var(--nlui-text);
+    font: inherit; font-size: 15px; padding: 8px 12px; border-radius: 999px; cursor: pointer;
+}
+.nlui-back:hover { background: var(--nlui-hover); }
+.nlui-title {
+    display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 50vw;
+    padding: 4px 14px 4px 4px; border-radius: 999px; cursor: pointer;
+}
+.nlui-title:hover { background: var(--nlui-hover); }
+.nlui-avatar { width: 36px; height: 36px; border-radius: var(--nlui-av-radius); object-fit: cover; flex: none; }
+.nlui-name { font-weight: 700; font-size: 16px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nlui-burger { justify-self: end; }
+
+/* ---------- Round buttons ---------- */
+.nlui-round {
+    width: 40px; height: 40px; flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%; border: 0; cursor: pointer;
+    background: transparent; color: var(--nlui-text); font-size: 17px;
+    transition: background .15s, transform .15s;
+}
+.nlui-round:hover, .nlui-round.active { background: var(--nlui-hover); }
+.nlui-plus.active i { transform: rotate(45deg); }
+.nlui-plus i { transition: transform .2s; }
+
+/* ---------- Composer: [+] [ field ] [send] ---------- */
+body.nlui #send_form {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 6px max(2%, calc((100% - 860px) / 2)) 12px !important;
+    width: auto !important;
+}
+/* No backing behind the [+] and send buttons: ST tints the row (body.no-blur) and blurs what is under it */
+body.nlui #form_sheld #send_form { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+body.nlui #send_form > #nlui-plus {
+    order: 1;
+    width: 48px; height: 48px;
+    background: var(--nlui-card);
+    border: 1px solid var(--nlui-line);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .25);
+}
+body.nlui #send_form > #nlui-plus:hover, body.nlui #send_form > #nlui-plus.active { background: #34354a; }
+body.nlui #send_form > #file_form { order: 0; flex: 1 0 100%; }
+body.nlui #send_form > #nonQRFormItems {
+    order: 2;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    background: var(--nlui-card) !important;
+    border: 1px solid var(--nlui-line);
+    border-radius: 24px;
+    padding: 4px 4px 4px 18px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .25);
+    transition: border-color .15s;
+}
+body.nlui #send_form > #nonQRFormItems:focus-within { border-color: color-mix(in srgb, var(--nlui-accent) 55%, transparent); }
+body.nlui #leftSendForm { display: none !important; }
+body.nlui #send_textarea {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+    padding: 10px 0 !important;
+    min-height: 40px;
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--nlui-text);
+    text-align: left !important;
+    resize: none !important;
+}
+body.nlui #send_textarea::placeholder { color: var(--nlui-muted); text-align: left !important; }
+body.nlui #send_form > #nonQRFormItems { padding-right: 18px; }
+body.nlui #send_form > #rightSendForm { order: 3; display: flex; align-items: center; gap: 8px; padding: 0 !important; margin: 0 !important; }
+body.nlui #rightSendForm > div {
+    width: 48px; height: 48px;
+    background: var(--nlui-card);
+    border: 1px solid var(--nlui-line);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .25);
+    color: var(--nlui-text);
+    align-items: center; justify-content: center;
+    border-radius: 50%; font-size: 16px; opacity: 1;
+    transition: background .15s, transform .1s;
+}
+body.nlui #rightSendForm > div:hover { background: #34354a; }
+body.nlui #send_but { border-color: transparent; }
+body.nlui #send_but {
+    background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)) !important;
+    color: #fff !important;
+}
+body.nlui #send_but:hover { filter: brightness(1.1); }
+body.nlui #send_but:active { transform: scale(.94); }
+body.nlui #mes_impersonate { display: none !important; }
+
+/* Attachments: a compact rounded strip with previews */
+body.nlui #file_form .file_attached {
+    display: flex; align-items: center; gap: 10px;
+    width: fit-content; max-width: 100%;
+    margin: 0 0 0 56px;
+    padding: 6px 6px 6px 10px;
+    background: var(--nlui-card);
+    border: 1px solid var(--nlui-line);
+    border-radius: 16px;
+}
+body.nlui #file_form.nlui-has-thumbs .file_attached > .fa-file-alt { display: none; }
+body.nlui #file_form .file_size { color: var(--nlui-muted); font-size: 12px; }
+body.nlui #file_form #file_form_reset { border-radius: 50% !important; width: 28px; height: 28px; padding: 0; display: flex; align-items: center; justify-content: center; margin: 0; }
+.nlui-thumbs { display: flex; gap: 6px; }
+.nlui-thumbs:empty { display: none; }
+.nlui-thumbs img { width: 44px; height: 44px; object-fit: cover; border-radius: 10px; }
+
+/* ---------- Popup menu ---------- */
+.nlui-menu {
+    position: fixed;
+    z-index: 10000;
+    min-width: 230px;
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: 6px;
+    background: rgba(42, 43, 53, .97);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--nlui-line);
+    border-radius: 16px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .45);
+    animation: nlui-pop .14s ease-out;
+}
+.nlui-menu-up { transform-origin: bottom left; }
+.nlui-menu-down { transform-origin: top right; }
+@keyframes nlui-pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+.nlui-item {
+    display: flex; align-items: center; gap: 14px; width: 100%;
+    padding: 11px 14px;
+    background: none; border: 0; border-radius: 10px;
+    color: var(--nlui-text); font: inherit; font-size: 15px; text-align: left; cursor: pointer;
+}
+.nlui-item i { width: 20px; color: var(--nlui-muted); font-size: 16px; }
+.nlui-item:hover { background: var(--nlui-hover); }
+.nlui-item:hover i { color: var(--nlui-accent); }
+.nlui-sep { height: 1px; margin: 4px 8px; background: var(--nlui-line); }
+
+/* Highlight while dragging an image */
+body.nlui-dragging #nonQRFormItems { border-color: var(--nlui-accent) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--nlui-accent) 25%, transparent) !important; }
+body.nlui-dragging #sheld::after {
+    content: 'Отпустите, чтобы прикрепить фото';
+    position: fixed; inset: var(--nlui-header) 0 0 0; z-index: 2999;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: #fff;
+    background: color-mix(in srgb, var(--nlui-accent) 12%, transparent);
+    border: 2px dashed color-mix(in srgb, var(--nlui-accent) 60%, transparent);
+    border-radius: 24px; margin: 12px;
+    pointer-events: none;
+}
+
+@media (max-width: 768px) {
+    body.nlui { --nlui-header: 52px; }
+    .nlui-back span { display: none; }
+    body.nlui #send_form { margin: 4px 8px 8px !important; }
+    body.nlui #send_form > #nlui-plus { width: 44px; height: 44px; }
+    body.nlui #file_form .file_attached { margin-left: 52px; }
+}
+
+/* ================= Character panel ================= */
+body.nlui #right-nav-panel {
+    width: min(460px, 96vw) !important;
+    border-radius: 20px !important;
+    padding: 14px !important;
+    background: rgba(30, 31, 39, .97) !important;
+    border: 1px solid var(--nlui-line) !important;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .45);
+}
+body.nlui #form_create { gap: 12px; }
+/* Section cards */
+body.nlui #avatar-and-name-block,
+body.nlui #descriptionWrapper,
+body.nlui #firstMessageWrapper {
+    background: var(--nlui-card);
+    border: 1px solid var(--nlui-line);
+    border-radius: 18px;
+    padding: 12px 14px;
+}
+body.nlui #avatar_div_div img,
+body.nlui #avatar_load_preview {
+    width: 96px !important; height: 96px !important; object-fit: cover;
+}
+body.nlui #rm_button_selected_ch h2,
+body.nlui #rm_button_selected_ch,
+body.nlui #avatar-and-name-block .ch_name { font-weight: 700; color: #fff; }
+/* Small icon buttons as neat circles */
+body.nlui #avatar_controls .menu_button,
+body.nlui #right-nav-panel .right_menu_button {
+    width: 32px; height: 32px; min-width: 32px; padding: 0 !important; margin: 2px !important;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, .05) !important;
+    border: 0 !important;
+    color: var(--nlui-muted) !important;
+    font-size: 13px;
+    filter: none !important; opacity: 1 !important;
+}
+body.nlui #avatar_controls .menu_button:hover,
+body.nlui #right-nav-panel .right_menu_button:hover { background: color-mix(in srgb, var(--nlui-accent) 18%, transparent) !important; color: #fff !important; }
+body.nlui #right-nav-panel .menu_button_icon,
+body.nlui #right-nav-panel select {
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, .05) !important;
+    border: 1px solid var(--nlui-line) !important;
+    color: var(--nlui-text) !important;
+    font-size: 12.5px;
+    padding: 4px 12px !important;
+}
+/* Field titles */
+body.nlui #right-nav-panel .mdhotkey_location {
+    font-size: 13px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase;
+    color: #fff;
+}
+/* Text fields */
+body.nlui #right-nav-panel textarea,
+body.nlui #right-nav-panel input[type="text"],
+body.nlui #right-nav-panel input[type="search"] {
+    background: rgba(0, 0, 0, .22) !important;
+    border: 1px solid transparent !important;
+    border-radius: 12px !important;
+    color: #d4d4dc !important;
+    font-size: 14px !important;
+    line-height: 1.55 !important;
+    padding: 10px 12px !important;
+    box-shadow: none !important;
+}
+body.nlui #right-nav-panel textarea:focus,
+body.nlui #right-nav-panel input:focus { border-color: color-mix(in srgb, var(--nlui-accent) 45%, transparent) !important; outline: none; }
+body.nlui #right-nav-panel .extension_token_counter { color: var(--nlui-muted); font-size: 11.5px; opacity: .8; }
+body.nlui #right-nav-panel .tag { border-radius: 999px !important; }
+body.nlui #right-nav-panel .inline-drawer-content { color: #c4c4cc; font-size: 13.5px; line-height: 1.5; }
+
+/* ================= Calm description text in all panels ================= */
+body.nlui .toggle-description,
+body.nlui .drawer-content small,
+body.nlui #right-nav-panel small,
+body.nlui #left-nav-panel small,
+body.nlui .popup small,
+body.nlui .notes-link,
+body.nlui .range-block-counter,
+body.nlui .ch_description,
+body.nlui .character_name_block_sub_line {
+    color: #8f8fa3 !important;
+    font-size: 12.5px !important;
+    font-weight: 400 !important;
+    line-height: 1.45 !important;
+    opacity: 1 !important;
+    font-family: inherit !important;
+}
+body.nlui .drawer-content,
+body.nlui #left-nav-panel,
+body.nlui #right-nav-panel { color: #d4d4dc; }
+body.nlui .drawer-content h3,
+body.nlui .drawer-content h4,
+body.nlui .drawer-content label b,
+body.nlui .drawer-content .range-block-title {
+    color: #e8e8f0;
+    font-weight: 600 !important;
+}
+body.nlui .drawer-content input,
+body.nlui .drawer-content textarea,
+body.nlui .drawer-content select { border-radius: 10px !important; }
+body.nlui .drawer-content .menu_button,
+body.nlui #left-nav-panel .menu_button { border-radius: 999px !important; }
+
+/* ================= Lorebooks hidden ================= */
+.nlui-wi-hidden { display: none !important; }
+
+/* ================= Round avatars in chat ================= */
+body.nlui #chat .mes .avatar,
+body.nlui #chat .mes .avatar img {
+    width: var(--nlui-mes-av, 44px) !important; height: var(--nlui-mes-av, 44px) !important;
+    min-width: 0 !important; max-width: none !important; flex: none;
+}
+body.nlui #chat .mes .avatar img {
+    border-radius: var(--nlui-av-radius) !important;
+    object-fit: cover;
+    cursor: zoom-in;
+    transition: transform .15s, box-shadow .15s;
+}
+body.nlui #chat .mes .avatar img:hover { transform: scale(1.06); box-shadow: 0 0 0 2px color-mix(in srgb, var(--nlui-accent) 55%, transparent); }
+body.nlui #nlui-header .nlui-avatar { cursor: zoom-in; }
+body.nlui .character_select .avatar img,
+body.nlui .group_select .avatar img,
+body.nlui #right-nav-panel .avatar img { border-radius: var(--nlui-av-radius) !important; object-fit: cover; }
+
+/* ================= Avatar viewer ================= */
+#nlui-viewer {
+    position: fixed; inset: 0; z-index: 20000;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(10, 10, 14, .82);
+    backdrop-filter: blur(18px);
+    opacity: 0; transition: opacity .16s;
+    overflow: hidden; touch-action: none;
+}
+#nlui-viewer.open { opacity: 1; }
+.nlui-viewer-img {
+    max-width: min(92vw, 900px); max-height: 82vh;
+    border-radius: 24px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+    transition: transform .12s ease-out;
+    user-select: none;
+}
+.nlui-viewer-top {
+    position: absolute; top: 14px; left: 16px; right: 16px;
+    display: flex; align-items: center; gap: 6px; z-index: 1;
+}
+.nlui-viewer-name { flex: 1; color: #fff; font-weight: 700; font-size: 17px; padding-left: 6px; }
+.nlui-viewer-top .nlui-round { background: rgba(255, 255, 255, .08); color: #fff; text-decoration: none; }
+.nlui-viewer-top .nlui-round:hover { background: rgba(255, 255, 255, .16); }
+.nlui-viewer-hint {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(255, 255, 255, .06); color: #9a9aab; font-size: 12px; white-space: nowrap;
+}
+@media (max-width: 768px) { .nlui-viewer-hint { display: none; } }
+
+/* ================= Home / chat list ================= */
+body.nlui .welcomePanel {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 8px 0 !important;
+    gap: 10px;
+}
+body.nlui .welcomeHeaderTitle { display: none !important; }
+body.nlui .welcomeHeader { display: flex; align-items: center; justify-content: space-between; padding: 6px 4px 2px; }
+body.nlui .recentChatsTitle { font-size: 26px !important; font-weight: 800; color: #fff; letter-spacing: .01em; }
+body.nlui .welcomeShortcuts a.menu_button,
+body.nlui .welcomeShortcutsSeparator { display: none !important; }
+body.nlui .welcomeShortcuts .openTemporaryChat {
+    border-radius: 999px !important; padding: 8px 14px !important;
+    background: var(--nlui-card) !important; border: 1px solid var(--nlui-line) !important; color: var(--nlui-text) !important;
+}
+body.nlui .recentChatList { display: flex; flex-direction: column; gap: 10px; }
+body.nlui .recentChat {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 14px !important;
+    background: var(--nlui-card) !important;
+    border: 1px solid var(--nlui-line) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .2);
+    transition: transform .12s, border-color .12s, background .12s;
+    cursor: pointer;
+}
+body.nlui .recentChat:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--nlui-accent) 45%, transparent) !important; background: #2f3040 !important; }
+body.nlui .recentChat .avatar,
+body.nlui .recentChat .avatar img { width: 58px !important; height: 58px !important; min-width: 58px; border-radius: var(--nlui-av-radius) !important; object-fit: cover; flex: none; }
+body.nlui .recentChat .avatar_collage { overflow: hidden; }
+body.nlui .recentChat .avatar_collage img { width: 100% !important; height: 100% !important; border-radius: 0 !important; }
+body.nlui .recentChatInfo { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+body.nlui .recentChat .chatNameContainer { display: flex; align-items: center; gap: 8px; }
+body.nlui .recentChat .chatName { flex: 1; min-width: 0; font-size: 15.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.nlui .recentChat .chatName > span:not(:first-child),
+body.nlui .recentChat .chatName small { color: var(--nlui-muted); font-weight: 400; }
+body.nlui .recentChat .chatDate { color: var(--nlui-muted) !important; font-size: 12px !important; white-space: nowrap; }
+body.nlui .recentChat .chatMessageContainer { display: flex; align-items: flex-end; gap: 10px; }
+body.nlui .recentChat .chatMessage {
+    flex: 1; min-width: 0;
+    color: #a9a9b8 !important; font-size: 13.5px !important; line-height: 1.45 !important; font-weight: 400 !important;
+    font-family: inherit !important; -webkit-box-orient: vertical; overflow: hidden;
+}
+body.nlui .recentChat .chatStats { color: var(--nlui-muted); font-size: 11.5px; opacity: .8; white-space: nowrap; }
+body.nlui .recentChat .chatActions { display: flex; gap: 4px; opacity: 0; transition: opacity .12s; }
+body.nlui .recentChat:hover .chatActions { opacity: 1; }
+body.nlui .recentChat .chatActions > * {
+    width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50% !important; background: rgba(255, 255, 255, .06) !important; color: var(--nlui-muted) !important; font-size: 12px;
+}
+body.nlui .recentChat .chatActions > *:hover { background: color-mix(in srgb, var(--nlui-accent) 25%, transparent) !important; color: #fff !important; }
+@media (hover: none) { body.nlui .recentChat .chatActions { opacity: 1; } }
+/* Assistant greeting card and bottom buttons on the home page */
+body.nlui .welcomePanel ~ .mes { border-bottom: 0 !important; }
+body.nlui #chat .mes_text .menu_button { border-radius: 999px !important; }
+body.nlui .recentChat .chatName > span { display: none !important; }
+body.nlui .recentChat .chatMessage { display: -webkit-box !important; -webkit-line-clamp: 2 !important; max-height: 2.9em; }
+
+/* ================= Group avatars: custom image or a circle of two members ================= */
+.nlui-avatar-slot { display: inline-flex; }
+.nlui-collage, .nlui-avatar-empty {
+    display: inline-flex; overflow: hidden; border-radius: var(--nlui-av-radius);
+    background: #34354a; align-items: center; justify-content: center; color: var(--nlui-muted);
+}
+.nlui-collage img { width: 50%; height: 100%; object-fit: cover; flex: none; }
+.nlui-collage.n1 img { width: 100%; }
+.nlui-collage img + img { border-left: 1px solid rgba(0, 0, 0, .35); }
+
+/* ST collages (home, character list, group editor): only the first two, as halves in a circle */
+body.nlui .avatar_collage {
+    display: flex !important; flex-wrap: nowrap !important;
+    overflow: hidden !important; border-radius: var(--nlui-av-radius) !important;
+    position: relative;
+}
+body.nlui .avatar_collage img {
+    position: static !important;
+    width: 50% !important; height: 100% !important; min-width: 0;
+    flex: none; object-fit: cover; border-radius: 0 !important; margin: 0 !important;
+    transform: none !important;
+}
+body.nlui .avatar_collage.collage_1 img { width: 100% !important; }
+body.nlui .avatar_collage img + img { border-left: 1px solid rgba(0, 0, 0, .35); }
+body.nlui .avatar_collage .img_3,
+body.nlui .avatar_collage .img_4 { display: none !important; }
+body.nlui .recentChat .avatar.avatar_collage img,
+body.nlui .group_select .avatar.avatar_collage img { width: 50% !important; min-width: 0 !important; height: 100% !important; }
+body.nlui .recentChat .avatar.avatar_collage.collage_1 img,
+body.nlui .group_select .avatar.avatar_collage.collage_1 img { width: 100% !important; }
+body.nlui .avatar.avatar_collage { flex-direction: row !important; align-items: stretch !important; justify-content: flex-start !important; padding: 0 !important; gap: 0 !important; }
+
+/* ================= Pill header: as wide as "+" to "Send" ================= */
+body.nlui { --nlui-gutter: max(2%, calc((100% - 860px) / 2)); --nlui-header: 56px; }
+body.nlui #nlui-header {
+    display: grid !important;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    position: fixed;
+    top: 10px; left: var(--nlui-gutter); right: var(--nlui-gutter);
+    height: var(--nlui-header);
+    padding: 0 8px;
+    z-index: 3006;
+    background: rgb(42, 43, 53);
+    border: 1px solid var(--nlui-line);
+    border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+    color: var(--nlui-text);
+}
+body.nlui-in-chat .nlui-home-only,
+body.nlui-at-home .nlui-chat-only { display: none !important; }
+.nlui-right { justify-self: end; display: flex; gap: 4px; }
+.nlui-home-title { justify-self: start; grid-column: 1; font-size: 19px; font-weight: 800; letter-spacing: .01em; color: #fff; }
+body.nlui-at-home .nlui-right { grid-column: 3; }
+body.nlui-in-chat, body.nlui-at-home { --topBarBlockSize: calc(var(--nlui-header) + 18px) !important; }
+body.nlui-at-home #top-bar { background: transparent !important; border: 0 !important; box-shadow: none !important; pointer-events: none; }
+body.nlui-at-home #top-settings-holder { background: transparent !important; border: 0 !important; }
+body.nlui-at-home #top-settings-holder > .drawer > .drawer-toggle { visibility: hidden; }
+body.nlui-at-home #top-settings-holder .drawer-content,
+body.nlui-at-home #left-nav-panel,
+body.nlui-at-home #right-nav-panel {
+    pointer-events: auto;
+    top: calc(var(--nlui-header) + 18px) !important;
+    max-height: calc(100dvh - var(--nlui-header) - 28px) !important;
+}
+body.nlui-in-chat #top-settings-holder .drawer-content,
+body.nlui-in-chat #left-nav-panel,
+body.nlui-in-chat #right-nav-panel {
+    top: calc(var(--nlui-header) + 18px) !important;
+    max-height: calc(100dvh - var(--nlui-header) - 28px) !important;
+}
+
+/* ================= Right panel clutter removed (locks, list, HotSwaps) ================= */
+body.nlui #CharListButtonAndHotSwaps,
+body.nlui #right-nav-panelheader { display: none !important; }
+
+/* ================= Home ================= */
+#nlui-home { display: none; }
+body.nlui-at-home #nlui-home {
+    display: block;
+    position: fixed;
+    overflow-y: auto;
+    z-index: 2900;
+    padding: 6px var(--nlui-gutter) 40px;
+}
+body.nlui-at-home #chat,
+body.nlui-at-home #send_form { visibility: hidden !important; }
+.nlui-home-inner { display: flex; flex-direction: column; gap: 16px; }
+.nlui-search {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 18px; height: 48px;
+    background: var(--nlui-card); border: 1px solid var(--nlui-line); border-radius: 999px;
+    color: var(--nlui-muted);
+}
+.nlui-search:focus-within { border-color: color-mix(in srgb, var(--nlui-accent) 55%, transparent); }
+.nlui-search input { flex: 1; background: none !important; border: 0 !important; outline: none; box-shadow: none !important; color: var(--nlui-text); font-size: 15px; padding: 0 !important; }
+.nlui-pin-card {
+    display: flex; align-items: center; cursor: pointer;
+}
+
+.nlui-pin-avatar { border-radius: var(--nlui-av-radius); object-fit: cover; flex: none; }
+.nlui-pin-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+
+.nlui-pin-desc { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.nlui-pin-go { flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.nlui-section-title { display: flex; align-items: baseline; gap: 8px; padding: 4px 6px 0; font-size: 18px; font-weight: 800; color: #fff; }
+.nlui-count { font-size: 13px; font-weight: 500; color: var(--nlui-muted); }
+.nlui-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.nlui-card { align-items: center; text-align: center; gap: 8px;
+    padding: 18px 14px 16px;
+    background: var(--nlui-card); border: 1px solid var(--nlui-line); border-radius: 22px;
+    cursor: pointer; transition: transform .12s, border-color .12s, background .12s;
+}
+.nlui-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--nlui-accent) 45%, transparent); background: #2f3040; }
+.nlui-card-avatar { width: 92px !important; height: 92px !important; border-radius: var(--nlui-av-radius); object-fit: cover; flex: none; display: inline-flex; }
+.nlui-card-name { font-weight: 700; font-size: 15.5px; color: #fff; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nlui-card-desc { font-size: 12.5px; color: #8f8fa3; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 0; }
+.nlui-card-badge { position: absolute; top: 10px; right: 12px; color: var(--nlui-muted); font-size: 12px; }
+.nlui-empty { padding: 24px; text-align: center; color: var(--nlui-muted); grid-column: 1 / -1; }
+@media (max-width: 768px) {
+    .nlui-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .nlui-card-avatar { width: 72px !important; height: 72px !important; }
+    body.nlui #nlui-header { top: 6px; }
+}
+
+/* ================= Chats window ================= */
+#nlui-chats {
+    position: fixed; inset: 0; z-index: 15000;
+    display: flex; align-items: center; justify-content: center; backdrop-filter: blur(10px);
+    opacity: 0; transition: opacity .16s;
+}
+#nlui-chats.open { opacity: 1; }
+.nlui-chats-box {
+    width: min(640px, 94vw); max-height: min(80vh, 760px);
+    display: flex; flex-direction: column;
+    background: rgba(34, 35, 43, .98); border: 1px solid var(--nlui-line); border-radius: 28px; overflow: hidden;
+}
+.nlui-chats-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 8px 24px; font-size: 20px; font-weight: 800; color: #fff; }
+.nlui-chats-list { overflow-y: auto; padding: 4px 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.nlui-chat-row { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 18px; cursor: pointer; transition: background .12s; }
+.nlui-chat-row:hover { background: rgba(255, 255, 255, .05); }
+.nlui-row-avatar { width: 52px !important; height: 52px !important; border-radius: var(--nlui-av-radius); object-fit: cover; flex: none; display: inline-flex; }
+.nlui-row-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.nlui-row-top { display: flex; align-items: baseline; gap: 8px; }
+.nlui-row-name { flex: 1; min-width: 0; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nlui-row-date { font-size: 12px; color: var(--nlui-muted); white-space: nowrap; }
+#nlui-home .nlui-hidden { display: none !important; }
+.nlui-row-sub { margin-left: 6px; font-size: 12.5px; font-weight: 500; color: var(--nlui-muted); }
+.nlui-row-msg { font-size: 13px; color: #9a9aab; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ================= Group panel ================= */
+body.nlui #rm_group_chats_block { gap: 12px !important; }
+body.nlui #rm_group_chats_block > .inline-drawer,
+body.nlui #rm_group_top_bar {
+    background: var(--nlui-card) !important;
+    border: 1px solid var(--nlui-line) !important;
+    border-radius: 18px !important;
+    padding: 10px 14px !important;
+}
+body.nlui #rm_group_chats_block .inline-drawer-header { font-size: 13px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--nlui-muted); }
+body.nlui #rm_group_chats_block .group_member,
+body.nlui #rm_group_chats_block .group_select { border-radius: 14px !important; background: rgba(0, 0, 0, .18) !important; border: 0 !important; margin: 4px 0 !important; }
+body.nlui #rm_group_chats_block .group_member .avatar img { border-radius: var(--nlui-av-radius) !important; }
+body.nlui #rm_group_chats_block input[type="text"],
+body.nlui #rm_group_chats_block input[type="search"],
+body.nlui #rm_group_chats_block textarea,
+body.nlui #rm_group_chats_block select { background: rgba(0, 0, 0, .22) !important; border: 1px solid transparent !important; border-radius: 12px !important; color: #d4d4dc !important; }
+body.nlui #rm_group_chats_block .menu_button,
+body.nlui #rm_group_chats_block .right_menu_button { border-radius: 999px !important; }
+body.nlui #rm_group_chats_block #group_avatar_preview .avatar { border-radius: var(--nlui-av-radius) !important; overflow: hidden; }
+
+/* ================= Scrollbars: thin and dark ================= */
+* { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .12) transparent; }
+::-webkit-scrollbar { width: 6px !important; height: 6px !important; background: transparent !important; }
+::-webkit-scrollbar-track { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .12) !important; border-radius: 999px !important; border: 0 !important; box-shadow: none !important; }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--nlui-accent) 45%, transparent) !important; }
+::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none !important; background: transparent !important; }
+body.nlui #rm_button_back_from_group { display: none !important; }
+body.nlui #group_avatar_preview { width: 72px !important; height: 72px !important; flex: none; }
+body.nlui #group_avatar_preview .avatar,
+body.nlui #group_avatar_preview .avatar img:only-child { width: 72px !important; height: 72px !important; border-radius: var(--nlui-av-radius) !important; overflow: hidden; }
+body.nlui #group_avatar_preview .avatar { min-width: 72px !important; max-width: 72px !important; min-height: 72px !important; max-height: 72px !important; flex: 0 0 72px !important; }
+/* Group: no media overrides, avatar is a clean circle with an upload hint */
+body.nlui #group_open_media_overrides { display: none !important; }
+body.nlui label[for="group_avatar_button"] {
+    position: relative;
+    width: 72px !important; height: 72px !important; min-width: 72px; flex: 0 0 72px;
+    border-radius: var(--nlui-av-radius) !important; overflow: hidden !important; padding: 0 !important; margin: 0 6px 0 0 !important;
+    cursor: pointer;
+}
+body.nlui #group_avatar_preview,
+body.nlui #group_avatar_preview .avatar { width: 100% !important; height: 100% !important; min-width: 0 !important; max-width: none !important; min-height: 0 !important; max-height: none !important; border-radius: var(--nlui-av-radius) !important; overflow: hidden !important; margin: 0 !important; }
+body.nlui #group_avatar_preview img { border-radius: 0 !important; height: 100% !important; object-fit: cover !important; box-shadow: none !important; border: 0 !important; }
+body.nlui #group_avatar_preview .avatar:not(.avatar_collage) img,
+body.nlui #group_avatar_preview .collage_1 img { width: 100% !important; }
+body.nlui label[for="group_avatar_button"]::after {
+    content: '\f030'; font-family: 'Font Awesome 6 Free'; font-weight: 900;
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, .45); color: #fff; font-size: 18px; opacity: 0; transition: opacity .15s;
+}
+body.nlui label[for="group_avatar_button"]:hover::after { opacity: 1; }
+body.nlui #right-nav-panel #group_avatar_preview .avatar img,
+body.nlui #right-nav-panel .avatar.avatar_collage img { border-radius: 0 !important; }
+/* ST's native floating avatar window is removed entirely */
+.zoomed_avatar[forChar], [id^="zoomFor_"] { display: none !important; }
+/* No outline around the whole composer row on focus */
+body.nlui #send_form,
+body.nlui #send_form:focus-within,
+body.nlui #send_form:focus,
+body.nlui #form_sheld:focus-within { outline: none !important; box-shadow: none !important; }
+
+/* ================= Single overlay: centred panel + dimming ================= */
+
+#nlui-backdrop {
+    position: fixed; inset: 0; z-index: 3007;
+    background: var(--nlui-backdrop); backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none; transition: opacity .16s;
+}
+body.nlui-overlay-open #nlui-backdrop { opacity: 1; pointer-events: auto; }
+body.nlui-overlay-open #top-bar { z-index: 3010 !important; }
+body.nlui-overlay-open #left-nav-panel.nlui-overlay-panel,
+body.nlui-overlay-open #right-nav-panel.nlui-overlay-panel { z-index: 3011 !important; }
+
+html body.nlui #top-settings-holder .drawer-content.nlui-overlay-panel,
+html body.nlui #left-nav-panel.nlui-overlay-panel,
+html body.nlui #right-nav-panel.nlui-overlay-panel,
+html body.nlui #cfgConfig.nlui-overlay-panel,
+html body.nlui #logprobsViewer.nlui-overlay-panel {
+    position: fixed !important;
+    inset: 0 !important;
+    margin: auto !important;
+    width: min(720px, 94vw) !important;
+    min-width: 0 !important;
+    max-width: 94vw !important;
+    height: fit-content !important;
+    max-height: min(86dvh, 900px) !important;
+    overflow-y: auto !important;
+    transform: none !important;
+    padding: 18px !important;
+    background: rgba(34, 35, 43, .98) !important;
+    border: 1px solid var(--nlui-line) !important;
+    border-radius: 28px !important;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .55) !important;
+    pointer-events: auto !important;
+    resize: none !important;
+}
+html body.nlui #right-nav-panel.nlui-overlay-panel { width: min(560px, 94vw) !important; }
+html body.nlui #Backgrounds.nlui-overlay-panel,
+html body.nlui #rm_extensions_block.nlui-overlay-panel,
+html body.nlui #user-settings-block.nlui-overlay-panel { width: min(900px, 94vw) !important; }
+/* No drag handles or locks inside the panel */
+.nlui-overlay-panel .drag-grabber,
+.nlui-overlay-panel [id$="panelheader"],
+.nlui-overlay-panel [id$="_pin_div"] { display: none !important; }
+
+/* ST popups (dialogs) use the same style */
+body.nlui dialog.popup {
+    background: rgba(34, 35, 43, .98) !important;
+    border: 1px solid var(--nlui-line) !important;
+    border-radius: 28px !important;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .55) !important;
+    color: var(--nlui-text);
+    padding: 18px !important;
+}
+body.nlui dialog.popup::backdrop { background: var(--nlui-backdrop) !important; }
+body.nlui dialog.popup .popup-button-ok,
+body.nlui dialog.popup .popup-button-cancel,
+body.nlui dialog.popup .menu_button { border-radius: 999px !important; padding: 8px 18px !important; }
+body.nlui dialog.popup .popup-button-ok { background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)) !important; color: #fff !important; border: 0 !important; }
+body.nlui dialog.popup input, body.nlui dialog.popup textarea, body.nlui dialog.popup select { border-radius: 12px !important; }
+
+/* Own windows (chats, viewer) use the same background */
+#nlui-chats { background: var(--nlui-backdrop) !important; }
+
+body.nlui-overlay-open #top-settings-holder { z-index: 3010 !important; }
+html body.nlui .nlui-overlay-panel.nlui-overlay-panel { inset: calc(var(--nlui-header) + 22px) 0 16px 0 !important; max-height: calc(100dvh - var(--nlui-header) - 40px) !important; }
+.nlui-overlay-panel .panelControlBar { position: absolute !important; top: 14px !important; right: 16px !important; margin: 0 !important; gap: 6px; z-index: 2; }
+.nlui-overlay-panel .floating_panel_maximize, .nlui-overlay-panel .inline-drawer-maximize { display: none !important; }
+
+/* ================= Background editor ================= */
+#nlui-bgfx {
+    position: fixed; inset: 0; z-index: 15000;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--nlui-backdrop, rgba(10,10,14,.62)); backdrop-filter: blur(8px);
+    opacity: 0; transition: opacity .16s;
+}
+#nlui-bgfx.open { opacity: 1; }
+.nlui-bgfx-box {
+    width: min(1180px, 96vw); max-height: 92dvh;
+    display: flex; flex-direction: column;
+    background: rgba(34, 35, 43, .98); border: 1px solid var(--nlui-line); border-radius: 28px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .55); overflow: hidden; color: var(--nlui-text);
+}
+.nlui-bgfx-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 6px 24px; font-size: 20px; font-weight: 800; color: #fff; }
+.nlui-bgfx-body { display: grid; grid-template-columns: 1fr 320px; gap: 16px; padding: 8px 20px; min-height: 0; overflow: hidden; }
+.nlui-bgfx-stage { position: relative; display: flex; align-items: center; justify-content: center; background: #15161b; border-radius: 20px; overflow: hidden; min-height: 260px; }
+.nlui-bgfx-stage canvas { max-width: 100%; max-height: 64dvh; display: block; border-radius: 14px; }
+.nlui-bgfx-src { position: absolute; left: 12px; bottom: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,.45); font-size: 11.5px; color: #c4c4cc; max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nlui-bgfx-side { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; max-height: 68dvh; padding-right: 4px; }
+.nlui-bgfx-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.nlui-bgfx-sliders { display: flex; flex-direction: column; gap: 14px; }
+.nlui-bgfx-row { display: grid; grid-template-columns: 1fr auto; gap: 8px 8px; font-size: 13px; color: #c4c4cc; cursor: default; }
+.nlui-bgfx-row b { font-weight: 600; color: var(--nlui-muted); font-size: 12px; }
+.nlui-bgfx-row input { grid-column: 1 / -1; width: 100%; margin: 0; }
+.nlui-bgfx-color { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #c4c4cc; }
+.nlui-bgfx-color input { width: 44px; height: 28px; border: 0; border-radius: 999px; background: none; padding: 0; cursor: pointer; }
+.nlui-bgfx-foot { display: flex; align-items: center; gap: 12px; padding: 12px 20px 18px; }
+.nlui-bgfx-hint { flex: 1; font-size: 12px; color: var(--nlui-muted); text-align: center; }
+.nlui-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 16px; border-radius: 999px; border: 1px solid var(--nlui-line);
+    background: rgba(255,255,255,.05); color: var(--nlui-text); font: inherit; font-size: 13.5px; cursor: pointer;
+}
+.nlui-pill:hover { background: color-mix(in srgb, var(--nlui-accent) 18%, transparent); }
+.nlui-pill-accent { background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)); border: 0; color: #fff; font-weight: 600; }
+.nlui-pill-accent:hover { filter: brightness(1.1); background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)); }
+
+@media (max-width: 860px) {
+    .nlui-bgfx-body { grid-template-columns: 1fr; overflow-y: auto; }
+    .nlui-bgfx-stage canvas { max-height: 36dvh; }
+    .nlui-bgfx-side { max-height: none; }
+    .nlui-bgfx-hint { display: none; }
+}
+
+/* ================= Editor footer: Save / Reset ================= */
+.nlui-edit-bar {
+    position: sticky; bottom: -18px; z-index: 5;
+    display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+    margin: 14px -18px -18px; padding: 12px 18px 16px;
+    background: linear-gradient(to top, rgba(34, 35, 43, 1) 70%, rgba(34, 35, 43, 0));
+    border-radius: 0 0 28px 28px;
+}
+.nlui-edit-state { flex: 1; font-size: 12.5px; color: #e8b86b; }
+.nlui-edit-bar.dirty [data-act="save"] { box-shadow: 0 0 0 3px color-mix(in srgb, var(--nlui-accent2) 25%, transparent); }
+.nlui-edit-bar { align-self: stretch; width: auto; box-sizing: border-box; }
+body.nlui #rm_group_chats_block .group_member .avatar,
+body.nlui #rm_group_chats_block .group_member .avatar img { width: 56px !important; height: 56px !important; min-width: 56px; flex: none; border-radius: var(--nlui-av-radius) !important; object-fit: cover; }
+/* Creator notes are hidden in character lists */
+body.nlui .character_select .ch_description { display: none !important; }
+/* Group editor footer: full width, buttons on the right */
+body.nlui #rm_group_chats_block > .nlui-edit-bar { align-self: stretch; }
+
+/* ===== Interface settings (own panel) ===== */
+body.nlui #user-settings-block > :not(#nlui-us) { display: none !important; }
+#nlui-us { display: flex; flex-direction: column; gap: 14px; padding: 4px 2px 10px; max-width: 640px; margin: 0 auto; width: 100%; }
+#nlui-us section { background: var(--nlui-card); border: 1px solid var(--nlui-line); border-radius: var(--nlui-tile-radius); padding: 4px 14px; }
+/* Background tile in Interface settings: style + thumbnail; the thumbnail opens the gallery window */
+.nlui-us-bgthumb { width: 132px; height: 74px; flex: none; border-radius: 12px; border: 2px solid var(--nlui-line); background: #111 center / cover no-repeat; cursor: pointer; padding: 0; transition: border-color .12s, transform .12s; }
+.nlui-us-bgthumb:hover { border-color: var(--nlui-accent); transform: translateY(-1px); }
+.nlui-bg-picker { width: min(860px, 94vw); }
+.nlui-bg-picker #bg-header-fixed h3, .nlui-bg-picker .bg-header-row-1 .expander { display: none !important; }
+.nlui-bg-picker #bg-header-fixed { padding: 0 0 10px !important; }
+.nlui-bg-picker .bg-header-row-1 { justify-content: flex-end; }
+/* Every delete action shows the skull */
+body.nlui :is(.fa-trash, .fa-trash-can, .fa-trash-alt)::before { content: "\f54c" !important; }
+/* Section title above its tile, like the section labels in Generation settings */
+.nlui-us-title { margin: 4px 4px -8px; font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--nlui-accent-soft); }
+.nlui-us-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; color: #dcdce6; font-size: 14px; cursor: pointer; margin: 0; }
+.nlui-us-row + .nlui-us-row { border-top: 1px solid rgba(255,255,255,.05); }
+.nlui-us-range { flex-direction: column; align-items: stretch; cursor: default; }
+.nlui-us-range-top { display: flex; justify-content: space-between; }
+.nlui-us-range-top b { color: var(--nlui-accent-soft); font-weight: 500; }
+.nlui-us-range input[type=range] { width: 100%; margin: 6px 0 0; }
+input.nlui-switch { appearance: none; -webkit-appearance: none; flex: none; border-radius: 999px; background: rgba(255,255,255,.14); position: relative; cursor: pointer; transition: background .15s; margin: 0; }
+input.nlui-switch::after { content: ''; position: absolute; border-radius: 50%; background: #fff; transition: transform .15s; }
+input.nlui-switch:checked { background: linear-gradient(90deg, var(--nlui-accent), var(--nlui-accent2)); }
+
+.nlui-us-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0 10px; }
+
+/* The editor footer is no longer sticky, so it doesn't cover fields */
+body.nlui .nlui-edit-bar { position: static !important; background: none; margin: 14px 0 0; padding: 12px 0 4px; border-top: 1px solid rgba(255,255,255,.06); border-radius: 0; }
+
+/* Scenario / dialogue examples in the character editor */
+
+body.nlui .nlui-extra-field { margin-top: 12px; }
+body.nlui .nlui-extra-field textarea { width: 100%; min-height: 110px; resize: vertical; }
+.nlui-extra-hint { color: #8f8fa3; font-size: 12px; margin: 2px 0 6px; }
+body.nlui .nlui-extra-field { background: var(--nlui-card); border: 1px solid var(--nlui-line); border-radius: var(--nlui-tile-radius); padding: 12px 14px; }
+
+/* Toggles: hide ST's native checkboxes */
+input.nlui-switch { width: 44px !important; height: 26px !important; min-width: 44px; border: none !important; box-shadow: none !important; }
+input.nlui-switch::before { content: none !important; display: none !important; }
+input.nlui-switch::after { top: 3px; left: 3px; width: 20px; height: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+input.nlui-switch:checked::after { transform: translateX(18px); }
+/* Accent colour picker */
+.nlui-us-colors { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.nlui-us-colors button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; padding: 0; cursor: pointer; }
+.nlui-us-colors button.on { border-color: #fff; }
+.nlui-us-colors input[type=color] { width: 30px; height: 30px; border: none; background: none; padding: 0; cursor: pointer; }
+
+/* ===== Tags removed from the UI ===== */
+body.nlui #tags_div,
+body.nlui #group_tags_div,
+body.nlui .tags_view,
+body.nlui #bulk_tags_div,
+body.nlui .character_select .tags,
+body.nlui .group_select .tags,
+body.nlui .bogus_folder_select .tags,
+body.nlui .tags_inline,
+body.nlui #rm_ch_create_block .tags,
+body.nlui #rm_group_chats_block .tags,
+body.nlui .tag_view_item,
+body.nlui #tag_import_setting,
+body.nlui .nlui-tags-field { display: none !important; }
+
+/* ===== Pinned character: a calm card ===== */
+.nlui-pin-card {
+    gap: 14px; padding: 12px 14px;
+    background: var(--nlui-card) !important;
+    border: 1px solid var(--nlui-line) !important;
+    border-radius: 22px;
+}
+
+.nlui-pin-avatar { width: 52px; height: 52px; box-shadow: none; }
+.nlui-pin-label { font-size: 11px; font-weight: 500; letter-spacing: .04em; color: var(--nlui-muted); text-transform: none; }
+.nlui-pin-label i { color: var(--nlui-accent); font-size: 10px; margin-right: 3px; }
+.nlui-pin-name { font-size: 16px; font-weight: 600; color: var(--nlui-text); }
+.nlui-pin-desc { font-size: 13px; color: var(--nlui-muted); -webkit-line-clamp: 1; }
+.nlui-pin-go { width: 36px; height: 36px; background: var(--nlui-hover); color: var(--nlui-muted); font-size: 13px; transition: background .12s, color .12s; }
+.nlui-pin-card:hover .nlui-pin-go { background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)); color: #fff; }
+
+/* "Scenario" / "Dialogue examples" titles match other fields */
+body.nlui .nlui-field-title { font-size: 13px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--nlui-muted); }
+/* Character name stays visible while editing (ST hid it) */
+body.nlui #rm_ch_create_block #name_div { display: block !important; width: 100%; }
+body.nlui #character_name_pole { width: 100%; padding: 10px 14px !important; font-size: 15px; }
+body.nlui #rm_ch_create_block #avatar-and-name-block { display: flex; flex-wrap: wrap; }
+body.nlui #rm_ch_create_block #name_div { margin-top: 6px; }
+
+/* Square avatars: a soft square wherever we use circles */
+body.nlui.square-avatars #chat .mes .avatar img,
+body.nlui.square-avatars #nlui-header .nlui-avatar,
+body.nlui.square-avatars #nlui-header .nlui-avatar img,
+body.nlui.square-avatars .nlui-card-avatar,
+body.nlui.square-avatars .nlui-card-avatar img,
+body.nlui.square-avatars .nlui-pin-avatar,
+body.nlui.square-avatars .nlui-row-avatar,
+body.nlui.square-avatars .nlui-row-avatar img,
+body.nlui.square-avatars .avatar img,
+body.nlui.square-avatars .avatar { border-radius: 12px !important; }
+body.nlui #chat .mes .mesAvatarWrapper { align-self: flex-start; }
+
+/* ===== Name: a dark field like the others ===== */
+body.nlui #character_name_pole { background: rgba(0, 0, 0, .22) !important; border: 1px solid transparent !important; border-radius: 12px !important; }
+body.nlui #character_name_pole:focus { border-color: color-mix(in srgb, var(--nlui-accent) 50%, transparent) !important; }
+
+/* ===== First message variants ===== */
+body.nlui .open_alternate_greetings { display: none !important; }
+#nlui-greetings { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.nlui-greet-list { display: flex; flex-direction: column; gap: 10px; }
+.nlui-greet { display: flex; flex-direction: column; gap: 6px; }
+.nlui-greet-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--nlui-muted); }
+.nlui-greet-del { width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--nlui-hover); color: var(--nlui-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.nlui-greet-del:hover { background: rgba(244, 63, 94, .2); color: #fb7185; }
+.nlui-greet textarea { width: 100%; box-sizing: border-box; min-height: 90px; resize: vertical; background: rgba(0, 0, 0, .22); border: 1px solid transparent; border-radius: 12px; color: var(--nlui-text); padding: 10px 12px; font: inherit; font-size: 14px; }
+.nlui-greet textarea:focus { outline: none; border-color: color-mix(in srgb, var(--nlui-accent) 50%, transparent); }
+.nlui-greet-add { align-self: flex-start; border-style: dashed !important; }
+
+/* ===== Extensions window ===== */
+body.nlui .nlui-ext { flex-direction: column !important; max-width: 760px; margin: 0 auto; }
+body.nlui .nlui-ext > #extensions_settings, body.nlui .nlui-ext > #extensions_settings2 { width: 100% !important; flex: none !important; display: flex; flex-direction: column; }
+body.nlui .nlui-ext-head { gap: 8px !important; padding: 4px 2px 6px; flex-wrap: wrap; }
+body.nlui .nlui-ext-head h3 { font-size: 18px; font-weight: 600; color: var(--nlui-text); }
+body.nlui .nlui-ext-head .menu_button { border-radius: 999px !important; padding: 6px 14px !important; margin: 0 !important; }
+body.nlui .nlui-ext-head label { font-size: 12.5px; color: var(--nlui-muted); }
+body.nlui .nlui-ext .inline-drawer { background: var(--nlui-card) !important; border: 1px solid var(--nlui-line) !important; border-radius: var(--nlui-tile-radius) !important; overflow: hidden; margin: 0 !important; box-shadow: none !important; }
+body.nlui .nlui-ext .inline-drawer > .inline-drawer-toggle { display: flex; align-items: center; gap: 12px; padding: 14px 16px !important; background: none !important; border: 0 !important; font-size: 14.5px; color: var(--nlui-text); }
+
+body.nlui .nlui-ext .inline-drawer > .inline-drawer-toggle b { font-weight: 600; flex: 1; }
+body.nlui .nlui-ext-icon { width: 32px; height: 32px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--nlui-accent); background: color-mix(in srgb, var(--nlui-accent) 14%, transparent); }
+body.nlui .nlui-ext .inline-drawer > .inline-drawer-toggle .inline-drawer-icon { margin-left: auto; color: var(--nlui-muted); }
+body.nlui .nlui-ext .inline-drawer > .inline-drawer-content { padding: 4px 16px 16px !important; border-top: 1px solid var(--nlui-line); }
+body.nlui .nlui-ext .inline-drawer .inline-drawer .inline-drawer-toggle .nlui-ext-icon { display: none; }
+body.nlui .nlui-ext small, body.nlui .nlui-ext .notes-link { color: var(--nlui-muted); }
+body.nlui .nlui-ext .inline-drawer > .inline-drawer-toggle :is(b, strong) { font-weight: 600; flex: 1; }
+body.nlui .nlui-ext .inline-drawer > .inline-drawer-toggle .inline-drawer-icon { font-size: 12px; transition: transform .15s; }
+body.nlui .nlui-ext .inline-drawer > .inline-drawer-toggle .inline-drawer-icon::before { content: "\f078" !important; }
+body.nlui .nlui-ext .inline-drawer > .inline-drawer-toggle .inline-drawer-icon { transform: none !important; rotate: none !important; }
+body.nlui .nlui-ext .inline-drawer > .inline-drawer-toggle .inline-drawer-icon.up::before { content: "\f077" !important; }
+.nlui-max-title { align-self: flex-start; font-size: 13px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--nlui-muted); margin: 0 0 8px 2px; }
+.nlui-greet-head { gap: 8px; }
+.nlui-greet-head > span { flex: 1; }
+.nlui-greet-head .editor_maximize { color: var(--nlui-muted); cursor: pointer; font-size: 13px; }
+/* Group collage: only the outer frame is rounded, the halves meet without rounding */
+body.nlui .nlui-collage, body.nlui .avatar_collage { overflow: hidden !important; }
+body.nlui .nlui-collage img,
+body.nlui .avatar_collage img,
+body.nlui.square-avatars .nlui-collage img,
+body.nlui.square-avatars .avatar_collage img,
+body.nlui.square-avatars .nlui-card-avatar.nlui-collage img,
+body.nlui.square-avatars .nlui-row-avatar.nlui-collage img,
+body.nlui.square-avatars #nlui-header .nlui-avatar .nlui-collage img,
+body.nlui.square-avatars #nlui-header .nlui-collage img,
+body.nlui.square-avatars .avatar.avatar_collage img { border-radius: 0 !important; }
+
+/* In a narrow window html has zero height but contains fixed elements (translateZ in core): stretch it */
+html { height: 100%; min-height: 100%; }
+
+/* Avatar shape: one variable for the whole UI */
+body.nlui { --nlui-av-radius: 50%; }
+body.nlui.square-avatars { --nlui-av-radius: 12px; }
+
+/* ===== Home cards: action buttons ===== */
+.nlui-card { position: relative; display: flex; flex-direction: column; }
+.nlui-card-actions { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 12px; width: 100%; }
+.nlui-ca-main { min-width: 0; height: 34px; border: 0; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 7px; font: inherit; font-size: 13px; font-weight: 600;
+    background: color-mix(in srgb, var(--nlui-accent) 16%, transparent); color: var(--nlui-text);
+    transition: background .15s, color .15s;
+}
+
+.nlui-ca-main:hover { background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)); color: #fff; }
+.nlui-ca-group { display: flex; flex: none; background: var(--nlui-hover); border-radius: 999px; padding: 2px; }
+.nlui-ca-group button {
+    width: 30px; height: 30px; border: 0; border-radius: 50%; cursor: pointer; background: none;
+    display: flex; align-items: center; justify-content: center; font-size: 11.5px; color: var(--nlui-muted);
+    transition: background .12s, color .12s;
+}
+.nlui-ca-group button:hover { background: rgba(255, 255, 255, .08); color: var(--nlui-text); }
+.nlui-ca-group button.danger:hover { background: rgba(244, 63, 94, .18); color: #fb7185; }
+@media (max-width: 420px) { .nlui-ca-main span { display: none; } }
+body.nlui #creator_notes_textarea { width: 100%; background: rgba(0, 0, 0, .22) !important; border: 1px solid transparent !important; border-radius: 12px !important; min-height: 60px; }
+.nlui-pin-avatar.nlui-avatar-empty { display: flex; align-items: center; justify-content: center; background: var(--nlui-hover); color: var(--nlui-accent); font-size: 22px; }
+.nlui-ca-main { flex: none; width: 34px; padding: 0; border-radius: 50%; }
+.nlui-ca-main i { font-size: 11px; margin-left: 1px; }
+.nlui-card-actions { justify-content: center; }
+
+/* Default character: the same feedback as cards */
+.nlui-pin-card { transition: transform .12s, border-color .12s, background .12s !important; }
+.nlui-pin-card:hover { transform: translateY(-2px) !important; border-color: color-mix(in srgb, var(--nlui-accent) 45%, transparent) !important; background: #2f3040 !important; }
+.nlui-pin-card .nlui-card-actions { width: auto; margin: 0; padding: 0; flex: none; }
+.nlui-groups-grid { margin-bottom: 0; }
+.nlui-chars-grid { margin-bottom: 18px; }
+
+/* Unsaved changes: Reset / Save follow the scroll as a floating capsule */
+body.nlui .nlui-edit-bar.dirty {
+    position: sticky !important; bottom: 10px; z-index: 20;
+    margin: 14px 0 0; padding: 8px 8px 8px 16px;
+    background: color-mix(in srgb, var(--nlui-card) 92%, transparent);
+    border: 1px solid color-mix(in srgb, var(--nlui-accent) 35%, transparent);
+    border-radius: 999px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .45);
+    animation: nlui-bar-in .18s ease-out;
+}
+@keyframes nlui-bar-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+body.nlui #rm_ch_create_block.nlui-has-dirty,
+body.nlui #rm_group_chats_block.nlui-has-dirty { overflow: visible !important; }
+/* No changes, no buttons: the bar appears only with edits (and always when creating a character) */
+body.nlui .nlui-edit-bar:not(.dirty):not(.create) { display: none !important; }
+.nlui-card-fav { position: absolute; top: 10px; left: 12px; color: #fbbf24; font-size: 12px; }
+/* Favourite in editors: an active star is gold */
+body.nlui #favorite_button.fav_on,
+body.nlui #group_favorite_button.fav_on { color: #fbbf24 !important; background: rgba(251, 191, 36, .16) !important; opacity: 1 !important; }
+@keyframes nlui-shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+.nlui-edit-bar.nlui-shake { animation: nlui-shake .35s ease-in-out; }
+
+/* ===== Segmented switches instead of dropdowns ===== */
+.nlui-us-segrow { flex-wrap: wrap; cursor: default; }
+.nlui-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(0, 0, 0, .25); }
+.nlui-seg button {
+    border: 0; background: none; color: var(--nlui-muted); font: inherit; font-size: 12.5px;
+    padding: 6px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: background .12s, color .12s;
+}
+.nlui-seg button:hover { color: var(--nlui-text); }
+.nlui-seg button.on { background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)); color: #fff; font-weight: 600; }
+
+/* ===== "Bubbles" message style: cards, own messages on the right in accent ===== */
+body.nlui.bubblechat #chat .mes {
+    background: var(--nlui-card) !important;
+    border: 1px solid var(--nlui-line) !important;
+    border-radius: 20px !important;
+    padding: 12px 14px !important;
+    margin: 6px 0 !important;
+}
+body.nlui.bubblechat #chat .mes[is_user="true"] {
+    background: color-mix(in srgb, var(--nlui-accent) 14%, var(--nlui-card)) !important;
+    border-color: color-mix(in srgb, var(--nlui-accent) 30%, transparent) !important;
+}
+/* "Flat": no backgrounds, thin separators */
+body.nlui:not(.bubblechat):not(.documentstyle) #chat .mes { background: none !important; border-radius: 0 !important; }
+
+/* ===== Performance: light shadows, repaint isolation for large panels ===== */
+html body.nlui .nlui-overlay-panel { box-shadow: 0 12px 32px rgba(0, 0, 0, .45) !important; contain: layout paint; }
+.nlui-chats-box { box-shadow: 0 12px 32px rgba(0, 0, 0, .45); contain: layout paint; }
+.nlui-chats-list, #nlui-home, body.nlui #right-nav-panel .scrollableInner, body.nlui .nlui-ext { overscroll-behavior: contain; }
+.nlui-chat-row, .nlui-card { contain: layout paint; }
+#nlui-backdrop, #nlui-chats, #nlui-viewer { backdrop-filter: none !important; }
+/* Buttons in the chat row */
+.nlui-row-actions { display: flex; gap: 2px; flex: none; background: var(--nlui-hover); border-radius: 999px; padding: 2px; opacity: .55; transition: opacity .12s; }
+.nlui-chat-row:hover .nlui-row-actions { opacity: 1; }
+.nlui-row-actions button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: var(--nlui-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 11.5px; transition: background .12s, color .12s; }
+.nlui-row-actions button[data-act="open"]:hover { background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)); color: #fff; }
+.nlui-row-actions button.danger:hover { background: rgba(244, 63, 94, .18); color: #fb7185; }
+
+/* ===== Generation settings ===== */
+
+body.nlui .nlui-gen .range-block-title { text-align: left !important; justify-content: flex-start !important; font-size: 13.5px !important; font-weight: 600 !important; color: var(--nlui-text) !important; margin-bottom: 4px; }
+body.nlui .nlui-gen .range-block-range-and-counter { gap: 10px; align-items: center; }
+body.nlui .nlui-gen .range-block-counter input,
+body.nlui .nlui-gen input[type="number"],
+body.nlui .nlui-gen input.text_pole,
+body.nlui .nlui-gen select,
+body.nlui .nlui-gen textarea {
+    background: rgba(0, 0, 0, .25) !important; border: 1px solid transparent !important; border-radius: 10px !important;
+}
+body.nlui .nlui-gen select { border-radius: 999px !important; padding-left: 12px !important; }
+body.nlui .nlui-gen label.checkbox_label { background: var(--nlui-card); border: 1px solid var(--nlui-line); border-radius: var(--nlui-tile-radius); padding: 10px 12px; margin: 6px 0; }
+body.nlui .nlui-gen .toggle-description, body.nlui .nlui-gen small, body.nlui .nlui-gen .range-block .toggle-description { color: var(--nlui-muted) !important; font-size: 12px; }
+body.nlui .nlui-gen .inline-drawer { border: 1px solid var(--nlui-line) !important; border-radius: var(--nlui-tile-radius) !important; overflow: hidden; }
+body.nlui .nlui-gen .inline-drawer-toggle { padding: 10px 14px !important; }
+body.nlui .nlui-gen .menu_button { border-radius: 999px !important; }
+/* Hide noisy hints */
+body.nlui .nlui-gen #range_block_openai > .flex-container:first-child small { display: none; }
+
+/* ===== Personas ===== */
+.nlui-pinned { display: flex; flex-direction: column; gap: 10px; }
+.nlui-personas-title { margin-top: 18px; }
+
+.nlui-modal { position: fixed; inset: 0; z-index: 15000; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .16s; }
+.nlui-modal.open { opacity: 1; }
+.nlui-modal-box { width: min(640px, 94vw); max-height: min(86vh, 820px); display: flex; flex-direction: column; background: rgba(34, 35, 43, .99); border: 1px solid var(--nlui-line); border-radius: 28px; box-shadow: 0 12px 32px rgba(0, 0, 0, .45); overflow: hidden; contain: layout paint; }
+.nlui-modal-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 6px 24px; font-size: 20px; font-weight: 800; color: #fff; }
+.nlui-modal-body { overflow-y: auto; padding: 6px 22px 12px; display: flex; flex-direction: column; gap: 6px; overscroll-behavior: contain; }
+.nlui-modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--nlui-line); }
+.nlui-pe-avatar { position: relative; width: 96px; height: 96px; flex: none; border-radius: var(--nlui-av-radius); overflow: hidden; cursor: pointer; }
+.nlui-pe-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.nlui-pe-avatar span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .45); color: #fff; opacity: 0; transition: opacity .12s; }
+.nlui-pe-avatar:hover span { opacity: 1; }
+
+.nlui-modal-body .nlui-field-title { margin-top: 8px; }
+
+/* ===== Avatar blur (hover reveals) ===== */
+body.nlui-blur-all img.avatar,
+body.nlui-blur-all .avatar img,
+body.nlui-blur-all .nlui-avatar,
+body.nlui-blur-all .nlui-avatar img,
+body.nlui-blur-all .nlui-card-avatar,
+body.nlui-blur-all .nlui-card-avatar img,
+body.nlui-blur-all .nlui-pin-avatar,
+body.nlui-blur-all .nlui-row-avatar,
+body.nlui-blur-all .nlui-row-avatar img,
+body.nlui-blur-all #avatar_load_preview,
+body.nlui-blur-all .nlui-pe-avatar img,
+body.nlui-blur-home #nlui-home .nlui-card-avatar,
+body.nlui-blur-home #nlui-home .nlui-card-avatar img,
+body.nlui-blur-home #nlui-home .nlui-pin-avatar {
+    filter: blur(10px) saturate(.8); transition: filter .2s;
+    /* the blur is clipped by the avatar shape and doesn't spill over */
+    clip-path: inset(0 round var(--nlui-av-radius));
+}
+body.nlui-blur-all :is(.avatar,
+.nlui-card,
+.nlui-pin-card,
+.nlui-chat-row,
+.nlui-avatar-slot,
+.nlui-pe-avatar,
+#avatar_div):hover :is(img,
+.nlui-card-avatar,
+.nlui-pin-avatar,
+.nlui-row-avatar,
+.nlui-avatar),
+body.nlui-blur-all img.avatar:hover,
+body.nlui-blur-all #avatar_load_preview:hover,
+body.nlui-blur-home #nlui-home :is(.nlui-card,
+.nlui-pin-card):hover :is(img,
+.nlui-card-avatar,
+.nlui-pin-avatar) { filter: none; }
+.nlui-card-avatar, .nlui-pin-avatar, .nlui-row-avatar { overflow: hidden; }
+/* Group collages: halves meet without rounding each, the outer frame clips the blur */
+body:is(.nlui-blur-all, .nlui-blur-home) .nlui-collage img { filter: none !important; clip-path: none !important; }
+body.nlui-blur-all .avatar_collage img { clip-path: inset(0) !important; }
+body.nlui-blur-all .avatar_collage, body:is(.nlui-blur-all, .nlui-blur-home) .nlui-collage { overflow: hidden; border-radius: var(--nlui-av-radius); }
+
+/* ===== Name next to the avatar + camera on hover ===== */
+
+#nlui-avatar-name { flex: 1; min-width: 0; font-size: 18px; font-weight: 700; color: var(--nlui-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: center; }
+body.nlui #avatar_div_div { position: relative; flex: none; border-radius: var(--nlui-av-radius) !important; overflow: hidden; cursor: pointer; }
+body.nlui #avatar_div_div img, body.nlui #avatar_load_preview { border-radius: var(--nlui-av-radius) !important; }
+body.nlui #avatar_div_div::after,
+body.nlui label[for="group_avatar_button"]::after {
+    content: '\f030'; font-family: 'Font Awesome 6 Free'; font-weight: 900;
+    position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, .45); color: #fff; font-size: 20px; opacity: 0; transition: opacity .15s;
+    border-radius: var(--nlui-av-radius); pointer-events: none;
+}
+body.nlui #avatar_div_div:hover::after,
+body.nlui #avatar_div_div:focus-within::after,
+body.nlui label[for="group_avatar_button"]:hover::after { opacity: 1; }
+body.nlui #avatar_div_div { width: 96px !important; height: 96px !important; min-width: 96px; max-width: 96px; padding: 0 !important; margin: 0 !important; }
+
+.rm_stat_sep { height: 1px; margin: 8px 0; background: var(--SmartThemeBorderColor, rgba(255,255,255,.1)); }
+/* Character language */
+.nlui-us-langrow { flex-direction: column; align-items: stretch !important; gap: 8px; }
+.nlui-seg.nlui-seg-wrap { display: flex; border-radius: 14px; }
+.nlui-seg.nlui-seg-wrap button { flex: 1 0 auto; }
+.nlui-us-sub { display: block; font-size: 12px; opacity: .6; margin-top: 2px; }
+.nlui-us-note { display: block; padding: 4px 4px 0; }
+/* Request in the character editor */
+#ts-request .nlui-modal-box { max-width: 560px; }
+#ts-request textarea { width: 100%; resize: vertical; }
+#ts-request .nlui-us-row small { display: block; font-size: 12px; opacity: .6; }
+#ts-request .nlui-us-row.ts-off { opacity: .55; }
+#ts-request .ts-greet-count { align-self: flex-start; margin: 4px 0 8px; }
+#ts-request .ts-greet-count button { min-width: 36px; }
+#ts-request .ts-greet-moods { margin-bottom: 10px; }
+#ts-request .ts-mode { display: flex; margin-bottom: 6px; }
+#ts-request .ts-mode button { flex: 1; }
+#ts-request .ts-mode button:disabled { opacity: .4; cursor: not-allowed; }
+#ts-request .ts-locks { margin: 4px 0 10px; }
+#ts-request .ts-lock { border: 1px solid rgba(255,255,255,.1); background: rgba(0,0,0,.2); color: var(--nlui-muted, #aaa); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
+#ts-request .ts-lock i { opacity: .35; margin-right: 4px; }
+#ts-request .ts-lock.on { color: #fff; border-color: transparent; background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)); }
+#ts-request .ts-lock.on i { opacity: 1; }
+#ts-request textarea { min-height: 110px; }
+/* Chats window: sorting and multi-select */
+.nlui-chats-tools { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
+.nlui-chats-sort button { padding: 6px 12px; }
+.nlui-chats-select.on { background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)) !important; color: #fff !important; }
+.nlui-row-check { display: none; flex: none; width: 22px; height: 22px; border-radius: 7px; border: 2px solid rgba(255, 255, 255, .25); align-items: center; justify-content: center; font-size: 11px; color: transparent; transition: background .12s, border-color .12s; }
+#nlui-chats.nlui-selecting .nlui-row-check { display: inline-flex; }
+#nlui-chats.nlui-selecting .nlui-row-actions { display: none; }
+.nlui-chat-row.sel, .nlui-owner-head.sel { background: color-mix(in srgb, var(--nlui-accent) 14%, transparent); }
+.nlui-chat-row.sel .nlui-row-check, .nlui-owner-head.sel .nlui-row-check { background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)); border-color: transparent; color: #fff; }
+.nlui-chats-owner { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; }
+.nlui-chats-owner + .nlui-chats-owner { border-top: 1px solid var(--nlui-line); padding-top: 6px; }
+.nlui-owner-head { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 16px; cursor: pointer; }
+.nlui-owner-head:hover { background: rgba(255, 255, 255, .04); }
+.nlui-owner-head .nlui-row-avatar { width: 40px !important; height: 40px !important; }
+.nlui-owner-name { flex: 1; min-width: 0; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nlui-row-compact { padding-left: 24px; }
+.nlui-row-compact .nlui-row-name { font-weight: 600; font-size: 14px; }
+.nlui-chats-selbar { display: none; align-items: center; gap: 8px; padding: 10px 16px 14px; border-top: 1px solid var(--nlui-line); }
+#nlui-chats.nlui-selecting .nlui-chats-selbar { display: flex; }
+.nlui-sel-count { flex: 1; color: var(--nlui-muted); font-size: 13px; }
+.nlui-pill.nlui-pill-danger { background: rgba(244, 63, 94, .16); color: #fb7185; }
+.nlui-pill.nlui-pill-danger:not(:disabled):hover { background: rgba(244, 63, 94, .3); }
+.nlui-pill:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 560px) { .nlui-chats-sort button { padding: 6px 8px; } .nlui-chats-head > span { display: none; } }
+/* Request: edit confirmation step */
+#ts-request .ts-thought { padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--nlui-accent) 10%, rgba(0,0,0,.2)); border-left: 3px solid var(--nlui-accent); font-size: 14px; line-height: 1.5; margin: 4px 0 12px; white-space: pre-wrap; }
+#ts-request .ts-changes { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+#ts-request .ts-change { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: rgba(0,0,0,.2); }
+#ts-request .ts-change .nlui-switch { flex: none; margin-top: 2px; order: 2; }
+#ts-request .ts-ch-body { flex: 1; min-width: 0; }
+#ts-request .ts-ch-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+#ts-request .ts-ch-val { font-variant-numeric: tabular-nums; color: var(--nlui-accent2); font-weight: 600; font-size: 13px; }
+#ts-request .ts-ch-reason { font-size: 13px; opacity: .75; margin-top: 3px; line-height: 1.45; }
+#ts-request .ts-ch-text summary { cursor: pointer; font-size: 12px; opacity: .6; margin-top: 6px; }
+#ts-request .ts-ch-label { font-size: 11px; text-transform: uppercase; opacity: .5; margin: 8px 0 3px; letter-spacing: .04em; }
+#ts-request .ts-ch-old, #ts-request .ts-ch-new { white-space: pre-wrap; font-size: 12.5px; line-height: 1.45; padding: 8px 10px; border-radius: 10px; max-height: 220px; overflow: auto; }
+#ts-request .ts-ch-old { background: rgba(244, 63, 94, .08); color: #d8b4bc; }
+#ts-request .ts-ch-new { background: rgba(16, 185, 129, .08); color: #c6e9da; }
+#ts-request .nlui-modal-body { max-height: 70vh; overflow-y: auto; }
+#ts-request .ts-change { cursor: default; }
+#ts-request textarea.ts-ch-edit { width: 100%; box-sizing: border-box; resize: vertical; border: 1px solid rgba(16, 185, 129, .25); font: inherit; font-size: 12.5px; max-height: none; min-height: 0; }
+#ts-request textarea.ts-ch-edit:focus { outline: none; border-color: var(--nlui-accent); }
+#ts-request .ts-ch-num { width: 64px; padding: 2px 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,.15); background: rgba(0,0,0,.3); color: inherit; font: inherit; font-weight: 700; }
+#ts-request .ts-feedback { min-height: 70px; margin-bottom: 4px; }
+/* Persona for the chat: picker on a new chat and "Current persona" */
+#nlui-persona-picker .nlui-modal-box { max-width: 520px; }
+.nlui-pp-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.nlui-pp-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 1px solid transparent; border-radius: 16px; background: rgba(0, 0, 0, .2); color: inherit; text-align: left; cursor: pointer; transition: background .12s, border-color .12s; }
+.nlui-pp-item:hover { background: rgba(255, 255, 255, .06); }
+.nlui-pp-item.on { border-color: var(--nlui-accent); background: color-mix(in srgb, var(--nlui-accent) 12%, transparent); }
+.nlui-pp-item img, .nlui-pp-current img { width: 48px; height: 48px; border-radius: var(--nlui-av-radius); object-fit: cover; flex: none; }
+.nlui-pp-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nlui-pp-text b { color: #fff; font-size: 15px; }
+.nlui-pp-text small { color: var(--nlui-muted); font-size: 12.5px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.nlui-pp-current { display: flex; gap: 14px; align-items: flex-start; padding: 12px; border-radius: 18px; background: color-mix(in srgb, var(--nlui-accent) 10%, rgba(0, 0, 0, .2)); margin-bottom: 12px; }
+.nlui-pp-current img { width: 72px; height: 72px; }
+.nlui-pp-name { font-size: 18px; font-weight: 800; color: #fff; }
+.nlui-pp-desc { font-size: 13px; color: var(--nlui-muted); line-height: 1.45; margin-top: 4px; white-space: pre-wrap; max-height: 160px; overflow: auto; }
+/* ===== Editor tiles (persona, group) in the character editor layout ===== */
+.nlui-tile { background: var(--nlui-card); border: 1px solid var(--nlui-line); border-radius: var(--nlui-tile-radius); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.nlui-tile .nlui-field-title { margin: 0 !important; font-size: 13px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--nlui-muted); }
+.nlui-tile .nlui-extra-hint { margin: 0 0 6px; }
+.nlui-head-tile { flex-direction: row; align-items: center; gap: 14px; }
+.nlui-head-name { flex: 1; min-width: 0; font-size: 18px; font-weight: 700; color: var(--nlui-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nlui-head-btns { display: flex !important; flex-wrap: wrap; gap: 4px; justify-content: flex-end; flex: none; align-items: center; }
+.nlui-tile-btn, body.nlui .nlui-head-btns .menu_button {
+    width: 32px; height: 32px; min-width: 32px; padding: 0 !important; margin: 0 !important;
+    display: inline-flex; align-items: center; justify-content: center; border-radius: 50% !important;
+    background: rgba(255, 255, 255, .05) !important; border: 0 !important; color: var(--nlui-muted) !important;
+    font-size: 13px; cursor: pointer; filter: none !important; opacity: 1 !important;
+}
+.nlui-tile-btn:hover, body.nlui .nlui-head-btns .menu_button:hover { background: color-mix(in srgb, var(--nlui-accent) 18%, transparent) !important; color: #fff !important; }
+.nlui-tile-btn.danger:hover, body.nlui .nlui-head-btns #rm_group_delete:hover { background: rgba(244, 63, 94, .18) !important; color: #fb7185 !important; }
+body.nlui .nlui-head-btns .fav_on, body.nlui .nlui-head-btns #group_favorite_button.fav_on { color: #fbbf24 !important; }
+.nlui-tile-input, body.nlui .nlui-tile .nlui-tile-input {
+    width: 100%; box-sizing: border-box; background: rgba(0, 0, 0, .22) !important; border: 1px solid transparent !important;
+    border-radius: 12px !important; color: var(--nlui-text) !important; padding: 10px 14px !important; font: inherit; font-size: 15px; resize: vertical; margin: 0 !important;
+}
+.nlui-tile-input:focus { outline: none; border-color: color-mix(in srgb, var(--nlui-accent) 50%, transparent) !important; }
+textarea.nlui-tile-input { font-size: 14px; line-height: 1.5; min-height: 120px; }
+.nlui-tile-input.nlui-num { width: 84px !important; flex: none; padding: 6px 10px !important; text-align: center; }
+.nlui-tile .nlui-us-row { padding: 8px 0; }
+.nlui-dim { opacity: .45; }
+/* Persona */
+.nlui-editor-box .nlui-modal-body { gap: 10px; padding-top: 10px; }
+/* Group */
+body.nlui #nlui-group-tiles { display: flex; flex-direction: column; gap: 12px; width: 100%; margin-bottom: 12px; }
+body.nlui .nlui-native-hidden { display: none !important; }
+body.nlui .nlui-group-avatar { flex: none; width: 96px; height: 96px; margin: 0 !important; position: relative; border-radius: var(--nlui-av-radius); overflow: hidden; cursor: pointer; }
+body.nlui .nlui-group-avatar #group_avatar_preview,
+body.nlui .nlui-group-avatar #group_avatar_preview .avatar,
+body.nlui .nlui-group-avatar img,
+body.nlui .nlui-group-avatar .nlui-collage { width: 96px !important; height: 96px !important; border-radius: var(--nlui-av-radius) !important; object-fit: cover; }
+body.nlui #rm_group_chats_block .nlui-group-drawer { width: 100%; margin: 0 0 12px !important; }
+body.nlui #rm_group_chats_block .nlui-group-drawer .inline-drawer-header { padding: 0 !important; font-size: 13px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--nlui-muted); }
+body.nlui #rm_group_hidemutedsprites_label { display: none !important; }
+/* Editor header and button order: favourite first after the avatar, delete (skull) last, all aligned right */
+body.nlui #nlui-panel-head { flex: none; padding: 16px 16px 6px 22px; }
+body.nlui #avatar_controls .form_create_bottom_buttons_block { display: flex !important; }
+body.nlui #favorite_button, body.nlui #group_favorite_button { order: -1; }
+body.nlui #delete_button, body.nlui #rm_group_delete { order: 99; }
+body.nlui #rm_button_back, body.nlui #char_connections_button, body.nlui #rm_group_scenario, body.nlui #group_open_media_overrides { display: none !important; }
+body.nlui .nlui-head-btns { flex: 1 !important; justify-content: flex-end !important; }
+body.nlui .nlui-group-prompt { display: flex; flex-direction: column; gap: 12px; }
+body.nlui .nlui-group-prompt[hidden] { display: none; }
+body.nlui #rm_group_delete::before { content: "\f54c" !important; } /* skull like the character editor: ST sets the trash icon itself */
+/* ===== Main editor tile: buttons float, fill free space and wrap */
+body.nlui #avatar_div { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 10px 14px !important; }
+body.nlui #avatar_div > #nlui-avatar-name { flex: 1 1 auto !important; min-width: 80px; }
+body.nlui #avatar_div > #avatar_controls { flex: 0 1 auto !important; width: auto !important; max-width: 100%; margin-left: auto !important; display: flex !important; justify-content: flex-end; align-items: center; }
+body.nlui #avatar_controls .form_create_bottom_buttons_block { flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-content: center; }
+body.nlui #avatar_controls .menu_button { margin: 0 !important; }
+body.nlui #avatar_controls label[for="char-management-dropdown"] { display: none !important; }
+body.nlui #nlui_char_more { order: 98; }
+.nlui-head-tile { flex-wrap: wrap; row-gap: 10px; }
+.nlui-head-tile > .nlui-head-name { flex: 1 1 auto; min-width: 80px; }
+body.nlui .nlui-head-tile > .nlui-head-btns { flex: 0 1 auto !important; margin-left: auto; width: auto !important; justify-content: flex-end !important; gap: 6px !important; }
+body.nlui #avatar_div > #avatar_controls, body.nlui #avatar_controls .form_create_bottom_buttons_block { height: auto !important; min-height: 0 !important; align-self: center !important; flex-direction: row !important; }
+/* ===== Choice list (instead of long horizontal segments) ===== */
+.nlui-seg.nlui-choice-src { display: none !important; }
+.nlui-choice {
+    display: inline-flex; align-items: center; gap: 10px; max-width: 100%; min-width: 140px; justify-content: space-between;
+    padding: 7px 12px 7px 14px; border-radius: 12px; border: 1px solid var(--nlui-line); background: rgba(0, 0, 0, .22);
+    color: var(--nlui-text); font: inherit; font-size: 13.5px; cursor: pointer; transition: border-color .12s, background .12s;
+}
+.nlui-choice span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nlui-choice i { font-size: 11px; color: var(--nlui-muted); transition: transform .15s; }
+.nlui-choice:hover, .nlui-choice.open { border-color: color-mix(in srgb, var(--nlui-accent) 55%, transparent); }
+.nlui-choice.open i { transform: rotate(180deg); }
+.nlui-tile .nlui-choice { align-self: flex-start; }
+.nlui-us-row.nlui-us-langrow { flex-direction: row !important; align-items: center !important; }
+.nlui-choice-pop {
+    position: fixed; z-index: 100000; max-height: min(50vh, 380px); overflow-y: auto; padding: 6px;
+    background: rgba(34, 35, 43, .99); border: 1px solid var(--nlui-line); border-radius: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, .45);
+    display: flex; flex-direction: column; gap: 2px; overscroll-behavior: contain;
+}
+.nlui-choice-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 12px; border: 0; border-radius: 10px; background: none; color: var(--nlui-text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.nlui-choice-item:hover { background: rgba(255, 255, 255, .06); }
+.nlui-choice-item i { opacity: 0; color: var(--nlui-accent2); font-size: 12px; }
+.nlui-choice-item.on { color: #fff; font-weight: 600; }
+.nlui-choice-item.on i { opacity: 1; }
+.nlui-choice-item:disabled { opacity: .4; cursor: not-allowed; }
+/* ===== Extensions window: all colours from the accent ===== */
+body.nlui input[type="checkbox"]:not(.nlui-switch):checked,
+body.nlui input[type="radio"]:checked { background-color: var(--nlui-accent) !important; border-color: var(--nlui-accent) !important; }
+body.nlui input[type="checkbox"]:not(.nlui-switch):checked::before { color: #fff !important; }
+body.nlui #rm_extensions_block a, body.nlui #rm_extensions_block .assets-install-hint-link { color: var(--nlui-accent-soft) !important; }
+body.nlui #rm_extensions_block .pp-position-btn { color: var(--nlui-accent-soft) !important; border-color: color-mix(in srgb, var(--nlui-accent) 40%, transparent) !important; }
+body.nlui #rm_extensions_block .pp-position-btn.active, body.nlui #rm_extensions_block .pp-position-btn.selected { background: color-mix(in srgb, var(--nlui-accent) 22%, transparent) !important; color: #fff !important; }
+/* "Notify about updates" button removed */
+body.nlui label[for="extensions_notify_updates"] { display: none !important; }
+/* ===== Extensions window v2 ===== */
+/* Even spacing: some extensions wrap tiles in their own containers, so the margin is on the tile itself */
+body.nlui .nlui-ext > #extensions_settings, body.nlui .nlui-ext > #extensions_settings2 { gap: 0 !important; }
+body.nlui .nlui-ext .nlui-ext-tile { margin: 0 0 10px !important; }
+/* Hover like a character card on the home page */
+body.nlui .nlui-ext .nlui-ext-tile {
+    transition: transform .12s, border-color .12s, background .12s; overflow: visible !important;
+}
+body.nlui .nlui-ext .nlui-ext-tile:hover {
+    transform: translateY(-2px); border-color: color-mix(in srgb, var(--nlui-accent) 45%, transparent) !important; background: #2f3040 !important;
+}
+body.nlui .nlui-ext .inline-drawer > .inline-drawer-toggle:hover { background: none !important; }
+body.nlui .nlui-ext .inline-drawer > .inline-drawer-toggle { border-radius: 20px; }
+/* Header buttons use the accent */
+body.nlui .nlui-ext-head .menu_button { background: rgba(255, 255, 255, .05) !important; border: 1px solid var(--nlui-line) !important; color: var(--nlui-text) !important; background-image: none !important; }
+body.nlui .nlui-ext-head .menu_button:hover, body.nlui .nlui-ext-head .menu_button.active, body.nlui .nlui-ext-head .menu_button.toggled {
+    background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)) !important; border-color: transparent !important; color: #fff !important;
+}
+/* Extension submenus in the UI style */
+body.nlui .nlui-ext .inline-drawer-content { font-size: 13.5px; color: var(--nlui-text); }
+body.nlui .nlui-ext .inline-drawer-content :is(input[type="text"], input[type="number"], input[type="search"], input[type="url"], input[type="password"], textarea, select, .text_pole) {
+    background: rgba(0, 0, 0, .22) !important; border: 1px solid transparent !important; border-radius: 12px !important;
+    color: var(--nlui-text) !important; padding: 8px 12px !important; font: inherit; box-shadow: none !important;
+}
+body.nlui .nlui-ext .inline-drawer-content :is(input, textarea, select, .text_pole):focus { outline: none !important; border-color: color-mix(in srgb, var(--nlui-accent) 50%, transparent) !important; }
+body.nlui .nlui-ext .inline-drawer-content .menu_button {
+    border-radius: 999px !important; background: rgba(255, 255, 255, .05) !important; border: 1px solid var(--nlui-line) !important;
+    color: var(--nlui-text) !important; padding: 6px 14px !important; filter: none !important; transition: background .12s, border-color .12s;
+}
+body.nlui .nlui-ext .inline-drawer-content .menu_button:hover { background: color-mix(in srgb, var(--nlui-accent) 18%, transparent) !important; border-color: color-mix(in srgb, var(--nlui-accent) 45%, transparent) !important; }
+body.nlui .nlui-ext .inline-drawer-content .menu_button.redWarningBG, body.nlui .nlui-ext .inline-drawer-content .menu_button.redOverlayGlow { background: rgba(244, 63, 94, .16) !important; color: #fb7185 !important; }
+body.nlui .nlui-ext .inline-drawer-content .checkbox_label { gap: 8px; align-items: center; padding: 3px 0; }
+body.nlui .nlui-ext .inline-drawer-content :is(h3, h4, h5, label > b, .title_restorable) { font-weight: 600; color: var(--nlui-text); }
+body.nlui .nlui-ext .inline-drawer-content :is(hr) { border: 0; border-top: 1px solid var(--nlui-line); margin: 10px 0; opacity: 1; }
+/* Nested sections inside an extension: tile in tile */
+body.nlui .nlui-ext .inline-drawer-content .inline-drawer { background: rgba(0, 0, 0, .14) !important; border: 1px solid var(--nlui-line) !important; border-radius: 14px !important; margin: 8px 0 !important; }
+body.nlui .nlui-ext .inline-drawer-content .inline-drawer > .inline-drawer-toggle { padding: 10px 12px !important; font-size: 13.5px; }
+/* Reduced motion: hover without shift or easing for all tiles and cards */
+body.reduced-motion :is(.nlui-card, .nlui-pin-card, .nlui-chat-row, .nlui-pp-item, .nlui-ext-tile) { transition: none !important; transform: none !important; }
+body.nlui .nlui-ext { gap: 0 !important; }
+body.nlui .nlui-ext-head { margin-bottom: 10px !important; }
+
+/* ===== Performance and reduced motion ===== */
+body.nlui { --nlui-backdrop: rgba(10, 10, 14, .74); }
+/* Fullscreen blur under windows is expensive to repaint every frame: dimming only */
+.nlui-modal, #nlui-bgfx, #nlui-viewer, body.nlui dialog.popup::backdrop { backdrop-filter: none !important; }
+.nlui-modal { background: rgba(10, 10, 14, .74) !important; }
+/* Collapsed extension tiles are not rendered until visible */
+body.nlui .nlui-ext .nlui-ext-tile { content-visibility: auto; contain-intrinsic-size: auto 62px; }
+/* Reduced motion: no transitions, pop-ins or shifts anywhere */
+body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::after,
+body.reduced-motion .nlui-modal, body.reduced-motion dialog.popup {
+    transition-duration: 0s !important; transition-delay: 0s !important;
+    animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+}
+body.reduced-motion :is(.nlui-card, .nlui-pin-card, .nlui-ext-tile, .nlui-chat-row):hover { transform: none !important; }
+/* ===== ST windows (Manage, Install, etc.): all buttons use the accent ===== */
+body.nlui dialog.popup .menu_button:not(.popup-button-ok):hover,
+body.nlui dialog.popup .menu_button.toggleEnabled, body.nlui dialog.popup .menu_button.active {
+    background: color-mix(in srgb, var(--nlui-accent) 22%, transparent) !important; border-color: color-mix(in srgb, var(--nlui-accent) 50%, transparent) !important; color: #fff !important;
+}
+body.nlui dialog.popup :is(input:not([type=checkbox]):not([type=radio]), textarea, select):focus { outline: none !important; border-color: color-mix(in srgb, var(--nlui-accent) 55%, transparent) !important; }
+body.nlui dialog.popup .extension_block .fa-gear, body.nlui dialog.popup .extension_block .fa-cog { color: var(--nlui-muted); }
+body.nlui dialog.popup .extension_block .fa-gear:hover { color: var(--nlui-accent-soft); }
+body.nlui dialog.popup .toggle_disable, body.nlui dialog.popup .toggle_enable { accent-color: var(--nlui-accent); }
+body.nlui .nlui-group-avatar.nlui-own-collage #group_avatar_preview { display: none !important; }
+body.nlui .nlui-group-avatar:not(.nlui-own-collage) .nlui-group-collage { display: none; }
+body.nlui .nlui-group-avatar .nlui-group-collage { border-radius: var(--nlui-av-radius); overflow: hidden; }
+body.nlui .nlui-group-avatar .nlui-group-collage.nlui-collage { display: flex !important; }
+body.nlui .nlui-group-avatar .nlui-group-collage.nlui-collage img { width: 50% !important; height: 100% !important; border-radius: 0 !important; object-fit: cover; }
+body.nlui .nlui-group-avatar .nlui-group-collage.nlui-collage.n1 img { width: 100% !important; }
+body.nlui .nlui-group-avatar .nlui-group-collage { width: 100% !important; height: 100% !important; }
+html body.nlui .nlui-group-avatar.nlui-own-collage .nlui-group-collage.nlui-collage img { border-radius: 0 !important; }
+html body.nlui #right-nav-panel #rm_group_chats_block .nlui-group-avatar.nlui-own-collage .nlui-group-collage.nlui-collage img { border-radius: 0 !important; }
+/* The native character list in the right panel is removed: the home page replaces it */
+body.nlui #rm_characters_block { display: none !important; }
+/* Lume logo in the home header: a sphere with a halo, colours from the accent */
+.nlui-home-title { display: inline-flex; align-items: center; }
+.nlui-logo { flex: none; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--nlui-accent) 45%, transparent)); }
+/* Home header: logo aligned to the edge like the buttons on the right */
+.nlui-home-title { padding-left: 2px !important; gap: 9px; line-height: 1; }
+.nlui-logo { width: 30px; height: 30px; }
+/* ===== Backgrounds window ===== */
+body.nlui .nlui-bgwin :is(#auto_background, #bg_add_folder_button, #bg_selection_mode_button, #bg_thumb_zoom_out, #bg_thumb_zoom_in, #bg-scroll-top, #bg-sort, #background_fitting, .bg_tabs_list, #bg_chat_tab, .mobile-only-menu-toggle) { display: none !important; }
+body.nlui .nlui-bgwin .jg-button:is([data-action="copy"], [data-action="folder"], [data-action="set-cover"]) { display: none !important; }
+body.nlui .nlui-bgwin #bg-header-fixed { background: none !important; border: 0 !important; padding: 4px 4px 10px !important; display: flex; flex-direction: column; gap: 10px; }
+body.nlui .nlui-bgwin .bg-header-row-1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+body.nlui .nlui-bgwin #bg-header-fixed h3 { font-size: 20px; font-weight: 800; color: #fff; order: -2; margin-right: auto !important; }
+body.nlui .nlui-bgwin #nlui-fx-current { order: 1; }
+body.nlui .nlui-bgwin .nlui-bg-fit { order: 0; }
+body.nlui .nlui-bgwin #add_background_button_top { order: 2; width: 36px; height: 36px; padding: 0 !important; border-radius: 50% !important; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)) !important; color: #fff !important; border: 0 !important; }
+body.nlui .nlui-bgwin .bg-header-row-1 .menu_button { margin: 0 !important; border-radius: 999px !important; background: rgba(255, 255, 255, .05) !important; border: 1px solid var(--nlui-line) !important; color: var(--nlui-text) !important; padding: 7px 14px !important; }
+body.nlui .nlui-bgwin #bg-filter { width: 100%; background: rgba(0, 0, 0, .22) !important; border: 1px solid transparent !important; border-radius: 14px !important; padding: 10px 14px !important; color: var(--nlui-text) !important; }
+body.nlui .nlui-bgwin #bg-filter:focus { outline: none; border-color: color-mix(in srgb, var(--nlui-accent) 50%, transparent) !important; }
+body.nlui .nlui-bgwin #bg_tabs, body.nlui .nlui-bgwin #bg_global_tab, body.nlui .nlui-bgwin #bg_menu_content { background: none !important; border: 0 !important; padding: 0 !important; }
+body.nlui .nlui-bgwin #bg_menu_content { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+body.nlui .nlui-bgwin .bg_example {
+    position: relative; width: auto !important; height: auto !important; aspect-ratio: 16 / 10; margin: 0 !important;
+    border-radius: 16px !important; overflow: hidden; border: 2px solid transparent !important; background: #111 !important;
+    transition: transform .12s, border-color .12s; cursor: pointer;
+}
+body.nlui .nlui-bgwin .bg_example:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--nlui-accent) 45%, transparent) !important; }
+body.nlui .nlui-bgwin .bg_example.selected, body.nlui .nlui-bgwin .bg_example[aria-checked="true"] { border-color: var(--nlui-accent) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--nlui-accent) 25%, transparent); }
+body.nlui .nlui-bgwin .bg_example_img { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; background-size: cover !important; background-position: center !important; border-radius: 0 !important; }
+body.nlui .nlui-bgwin .bg_example::after { content: ''; position: absolute; inset: auto 0 0 0; height: 46%; background: linear-gradient(to top, rgba(0, 0, 0, .75), transparent); pointer-events: none; }
+body.nlui .nlui-bgwin .bg_example .BGSampleTitle, body.nlui .nlui-bgwin .bg_example .bg_example_title { position: absolute; left: 10px; right: 10px; bottom: 8px; z-index: 2; font-size: 12.5px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; text-shadow: none; }
+body.nlui .nlui-bgwin .jg-menu { position: absolute; top: 6px; right: 6px; z-index: 3; display: flex; gap: 4px; opacity: 0; transition: opacity .12s; }
+body.nlui .nlui-bgwin .bg_example:hover .jg-menu, body.nlui .nlui-bgwin .bg_example:focus-within .jg-menu { opacity: 1; }
+body.nlui .nlui-bgwin .jg-button { width: 28px; height: 28px; border-radius: 50%; display: inline-flex !important; align-items: center; justify-content: center; background: rgba(15, 15, 20, .75) !important; color: #fff !important; font-size: 12px; margin: 0 !important; }
+body.nlui .nlui-bgwin .jg-button:hover { background: color-mix(in srgb, var(--nlui-accent) 70%, black) !important; }
+body.nlui .nlui-bgwin .jg-button[data-action="delete"]:hover { background: rgba(244, 63, 94, .85) !important; }
+
+body.reduced-motion .nlui-bgwin .bg_example:hover { transform: none !important; }
+body.nlui .nlui-bgwin .bg_example .thumbnail-clipper { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; background-size: cover !important; background-position: center !important; border-radius: 0 !important; filter: none !important; }
+body.nlui .nlui-bgwin .bg_example { outline: none !important; }
+body.nlui .nlui-bgwin .bg_example.selected-background { border-color: var(--nlui-accent) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--nlui-accent) 30%, transparent) !important; }
+body.nlui .nlui-bgwin .bg_example.selected-background::before { content: '\f00c'; font-family: 'Font Awesome 6 Free'; font-weight: 900; position: absolute; top: 8px; left: 8px; z-index: 3; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)); }
+body.nlui .nlui-bgwin #bg_tabs > *:not(.bg_tabs_list), body.nlui .nlui-bgwin .heading-container-with-controls { background: none !important; border: 0 !important; box-shadow: none !important; }
+body.nlui.nlui-at-home .nlui-bgwin .jg-button:is([data-action="lock"], [data-action="unlock"]) { display: none !important; }
+body.nlui .nlui-bgwin .jg-button[data-action="delete"]::before { content: "\f54c" !important; }
+body.nlui .nlui-bgwin #nlui-fx-current { display: none !important; }
+body.nlui .nlui-bgwin .jg-menu { border: 0 !important; box-shadow: none !important; outline: 0 !important; padding: 0 !important; backdrop-filter: none !important; background: transparent !important; }
+body.nlui .nlui-bgwin #bg_menu_content { padding: 4px 2px 2px !important; }
+/* ===== Generation settings v2 ===== */
+/* Clutter: long English explanations and the service line at the top are replaced by short hints */
+body.nlui .nlui-gen :is(.toggle-description, .range-block-subtitle, .notes-link) { display: none !important; }
+body.nlui .nlui-gen #range_block_openai > .flex-container:first-child > small, body.nlui .nlui-gen .flex-container > small:only-child { display: none !important; }
+body.nlui .nlui-gen .nlui-gen-hint { display: block !important; color: var(--nlui-muted) !important; font-size: 12px; margin: -2px 0 6px; line-height: 1.35; }
+body.nlui .nlui-gen .nlui-native-select { display: none !important; }
+/* Sections */
+body.nlui .nlui-gen .nlui-gen-section { margin: 18px 4px 6px; font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--nlui-accent-soft); }
+/* Tiles like in the editors, with space between them */
+body.nlui .nlui-gen .range-block { background: var(--nlui-card) !important; border: 1px solid var(--nlui-line) !important; border-radius: var(--nlui-tile-radius) !important; padding: 12px 14px !important; margin: 0 0 8px !important; }
+body.nlui .nlui-gen .range-block .range-block { background: none !important; border: 0 !important; padding: 0 !important; margin: 6px 0 0 !important; }
+/* Checkbox row: text on the left, toggle on the right */
+body.nlui .nlui-gen label.nlui-gen-switch { display: flex !important; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; background: none !important; border: 0 !important; padding: 0 !important; margin: 0 !important; font-weight: 600; font-size: 13.5px; }
+body.nlui .nlui-gen .nlui-choice { margin-top: 2px; }
+body.nlui .nlui-gen .inline-drawer { background: var(--nlui-card) !important; margin: 0 0 8px !important; }
+/* Prompt edit window: centred over the dimming, straight into the editor */
+body.nlui #completion_prompt_manager_popup.openDrawer {
+    position: fixed !important; inset: 0 !important; margin: auto !important; z-index: 30000 !important;
+    width: min(760px, 94vw) !important; height: min(86vh, 860px) !important; max-height: none !important;
+    background: rgba(34, 35, 43, .99) !important; border: 1px solid var(--nlui-line) !important; border-radius: 24px !important;
+    box-shadow: 0 0 0 100vmax rgba(10, 10, 14, .74), 0 20px 50px rgba(0, 0, 0, .5) !important;
+    padding: 18px 22px !important; overflow-y: auto !important; display: flex !important; flex-direction: column;
+}
+body.nlui #completion_prompt_manager_popup :is(input.text_pole, select, textarea) { background: rgba(0, 0, 0, .22) !important; border: 1px solid transparent !important; border-radius: 12px !important; color: var(--nlui-text) !important; padding: 9px 12px !important; }
+body.nlui #completion_prompt_manager_popup :is(input.text_pole, select, textarea):focus { outline: none; border-color: color-mix(in srgb, var(--nlui-accent) 50%, transparent) !important; }
+body.nlui #completion_prompt_manager_popup textarea { min-height: 300px; font-size: 14px; line-height: 1.5; flex: 1; }
+body.nlui #completion_prompt_manager_popup .menu_button { border-radius: 999px !important; }
+body.nlui #completion_prompt_manager_popup #completion_prompt_manager_popup_entry_form_save { background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)) !important; color: #fff !important; border: 0 !important; }
+body.nlui #completion_prompt_manager_popup :is(h3, label > span, .title) { color: var(--nlui-text); }
+body.nlui .nlui-gen .range-block { flex-direction: column !important; align-items: stretch !important; }
+body.nlui .nlui-gen .range-block > .nlui-gen-hint, body.nlui .nlui-gen .range-block-title + .nlui-gen-hint { order: 0; }
+body.nlui .nlui-gen .range-block-range-and-counter { width: 100%; }
+body.nlui .nlui-gen :is(#openrouter_max_prompt_cost, #or_prompt_cost) { color: var(--nlui-text); }
+body.nlui #completion_prompt_manager_popup select[multiple], body.nlui #completion_prompt_manager_popup .select2-container .select2-selection--multiple { min-height: 42px !important; max-height: 110px; height: auto !important; overflow-y: auto; }
+body.nlui #completion_prompt_manager_popup small { color: var(--nlui-muted); font-size: 12px; }
+/* ===== Accent across the UI ===== */
+/* ST's native accent (orange) → Lume accent: checkboxes, prompt toggles, hint icons, links, focus ring */
+body.nlui { --ui-accent: var(--nlui-accent); --interactable-outline-color: var(--nlui-accent); --SmartThemeQuoteColor: var(--nlui-accent-soft); }
+body.nlui :is(.note-link-span, .fa-circle-question, .topRightInset, a.openrouter_view_credits) { color: var(--nlui-accent-soft) !important; }
+body.nlui .prompt-manager-toggle-action.fa-toggle-on { color: var(--nlui-accent) !important; }
+/* All buttons: hover, press and focus use the accent */
+body.nlui :is(.menu_button, .right_menu_button, .nlui-btn, .nlui-pill:not(.nlui-pill-accent):not(.nlui-pill-danger), .nlui-tile-btn:not(.danger), .jg-button, .mes_button, .extraMesButtons > div, .swipe_left, .swipe_right, .nlui-choice, .nlui-card-actions button, .nlui-row-actions button, .drawer-icon, .nlui-item):hover {
+    color: #fff !important;
+    background-color: color-mix(in srgb, var(--nlui-accent) 20%, transparent) !important;
+    border-color: color-mix(in srgb, var(--nlui-accent) 45%, transparent) !important;
+}
+/* ST greys every .menu_button by half (grayscale .5): accent buttons came out faded. Disabled ones keep ST's own look. */
+body.nlui .menu_button:where(:not([disabled], .disabled)) { filter: none; }
+body.nlui :is(.menu_button, .right_menu_button, .nlui-btn, .nlui-pill, .nlui-tile-btn, .jg-button, .mes_button, .nlui-choice, button):active { filter: brightness(1.15); }
+body.nlui :is(.menu_button, .right_menu_button, .nlui-btn, .nlui-pill, .nlui-tile-btn, .nlui-choice, button, a, [tabindex]):focus-visible { outline: 2px solid color-mix(in srgb, var(--nlui-accent) 70%, transparent) !important; outline-offset: 2px; }
+/* Enabled/selected states */
+body.nlui :is(.menu_button.active, .menu_button.toggleEnabled, .menu_button.toggled, .right_menu_button.active, .nlui-btn.active, .drawer-icon.openIcon) { color: #fff !important; background: color-mix(in srgb, var(--nlui-accent) 28%, transparent) !important; }
+/* Danger buttons stay red */
+body.nlui :is(.danger, .redWarningBG, .caution, [data-act="delete"], #delete_button, #rm_group_delete):hover { background-color: rgba(244, 63, 94, .2) !important; color: #fb7185 !important; border-color: rgba(244, 63, 94, .45) !important; }
+/* Enabled native ST icon toggles (preset binding etc.) use the accent instead of green */
+/* ===== API connection ===== */
+body.nlui .nlui-api :is(h3, h4) { font-size: 12.5px !important; font-weight: 700 !important; letter-spacing: .05em; text-transform: uppercase; color: var(--nlui-muted) !important; margin: 16px 0 2px !important; }
+body.nlui .nlui-api .nlui-api-hint { display: block; color: var(--nlui-muted); font-size: 12px; margin: 0 0 8px; line-height: 1.35; }
+body.nlui .nlui-api :is(.neutral_warning, .info-block, .api_key_note, small:not(.nlui-api-hint)):not(.online_status_text) { font-size: 12px; color: var(--nlui-muted); }
+body.nlui .nlui-api [data-i18n="Click \"Authorize\" below or get the key from"], body.nlui .nlui-api .fa-lightbulb { display: none; }
+body.nlui .nlui-api :is(input.text_pole, textarea.text_pole), body.nlui .nlui-api .select2-container .select2-selection {
+    background: rgba(0, 0, 0, .22) !important; border: 1px solid transparent !important; border-radius: 12px !important; color: var(--nlui-text) !important; min-height: 42px; padding: 6px 10px !important;
+}
+body.nlui .nlui-api :is(input.text_pole, textarea.text_pole):focus, body.nlui .nlui-api .select2-container--open .select2-selection { outline: none; border-color: color-mix(in srgb, var(--nlui-accent) 50%, transparent) !important; }
+body.nlui .nlui-api .select2-selection__rendered { color: var(--nlui-text) !important; line-height: 28px !important; }
+body.nlui .nlui-api label.nlui-api-switch { display: flex !important; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 2px !important; margin: 0 !important; font-size: 13.5px; }
+body.nlui .nlui-api .menu_button:not(.fa-solid) { border-radius: 999px !important; padding: 8px 16px !important; background: rgba(255, 255, 255, .05) !important; border: 1px solid var(--nlui-line) !important; }
+body.nlui .nlui-api .menu_button.nlui-api-primary { background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)) !important; color: #fff !important; border: 0 !important; font-weight: 600; }
+body.nlui .nlui-api .online_status { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .05); border: 1px solid var(--nlui-line); margin-top: 10px; }
+body.nlui .nlui-api .online_status_indicator { width: 9px; height: 9px; }
+body.nlui .nlui-api .online_status_text { font-size: 13px; }
+body.nlui .nlui-api .nlui-choice { margin: 2px 0 4px; }
+body.nlui .nlui-api .nlui-native-select, body.nlui .nlui-api .nlui-native-select + .select2-container { display: none !important; }
+body.nlui .nlui-api .nlui-api-cut { display: none !important; }
+body.nlui .nlui-api label.nlui-api-switch { flex: 1; }
+body.nlui img { -webkit-user-drag: none; }
+/* ===== Prompt list ===== */
+body.nlui #completion_prompt_manager_popup.nlui-pm-hidden { display: none !important; }
+body.nlui #completion_prompt_manager_list li.completion_prompt_manager_prompt { background: var(--nlui-card) !important; border: 1px solid var(--nlui-line) !important; border-radius: 12px !important; margin: 0 0 6px !important; padding: 8px 10px !important; align-items: center; }
+body.nlui #completion_prompt_manager_list li.completion_prompt_manager_prompt.completion_prompt_manager_prompt_disabled { opacity: .55; }
+body.nlui #completion_prompt_manager_list .completion_prompt_manager_prompt_name a { color: var(--nlui-text) !important; font-weight: 600; text-decoration: none; cursor: pointer; }
+body.nlui #completion_prompt_manager_list .completion_prompt_manager_prompt_name a:hover { color: var(--nlui-accent-soft) !important; }
+body.nlui #completion_prompt_manager_list .prompt_manager_prompt_controls { display: flex; align-items: center; gap: 10px; }
+body.nlui #completion_prompt_manager_list .prompt_manager_prompt_controls > span { color: var(--nlui-muted) !important; cursor: pointer; }
+body.nlui #completion_prompt_manager_list .prompt_manager_prompt_controls > span:hover { color: var(--nlui-accent-soft) !important; }
+body.nlui #completion_prompt_manager_list .nlui-pm-remove:hover { color: #fb7185 !important; }
+body.nlui #completion_prompt_manager_list .fa-toggle-on { color: var(--nlui-accent) !important; font-size: 18px; }
+body.nlui #completion_prompt_manager_list .fa-toggle-off { color: var(--nlui-muted) !important; font-size: 18px; }
+body.nlui #completion_prompt_manager_list .drag-handle { color: var(--nlui-muted); cursor: grab; }
+body.nlui .completion_prompt_manager_footer { gap: 6px; align-items: center; }
+/* Lume prompt editor window */
+.nlui-pm-box { max-width: 760px !important; }
+.nlui-pm-row { flex-direction: row !important; flex-wrap: wrap; gap: 14px !important; }
+.nlui-pm-row > div { flex: 1 1 220px; display: flex; flex-direction: column; gap: 4px; }
+.nlui-pm-row[hidden] { display: none !important; }
+.nlui-pm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.nlui-pm-chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--nlui-line); background: rgba(0, 0, 0, .2); color: var(--nlui-muted); font: inherit; font-size: 13px; cursor: pointer; }
+.nlui-pm-chip.on { background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)); color: #fff; border-color: transparent; }
+.nlui-pm-texthead { display: flex; align-items: center; justify-content: space-between; }
+.nlui-pm-text textarea { min-height: 260px; font-size: 14px; line-height: 1.5; }
+/* ===== ST "sprite" icon buttons: neutral, accent on hover ===== */
+/* "Send images": no format support icons, title on the left */
+body.nlui :is(#openai_image_inlining_supported, #openai_video_inlining_supported, #openai_audio_inlining_supported) { display: none !important; }
+body.nlui .nlui-gen label.nlui-gen-switch { flex-wrap: nowrap !important; }
+body.nlui .nlui-gen label.nlui-gen-switch > span { flex: 1; text-align: left; }
+body.nlui .nlui-gen .nlui-gen-sub { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--nlui-line); }
+body.nlui .nlui-gen .nlui-gen-sub .fa-circle-question { display: none; }
+/* Icons inside buttons take the button colour; accent on hover */
+body.nlui :is(.menu_button, .right_menu_button) { color: var(--nlui-text) !important; }
+body.nlui :is(.menu_button, .right_menu_button) :is(i, span.fa-solid, .fa-solid) { color: inherit !important; }
+body.nlui #left-nav-panel .note-link-span { display: none !important; }
+/* Quick prompt editing: title on the left, "expand" right after it */
+body.nlui .range-block:has(> .editor_maximize) { flex-direction: row !important; flex-wrap: wrap !important; align-items: center; }
+body.nlui .range-block:has(> .editor_maximize) > .justifyLeft { flex: 1; }
+body.nlui .range-block:has(> .editor_maximize) > .wide100p { flex-basis: 100%; }
+body.nlui .editor_maximize { flex: 0 0 auto !important; width: auto !important; background: none !important; }
+/* Icon buttons: accent-coloured icon */
+/* Icon buttons: neutral icon, accent on hover/focus */
+body.nlui :is(.menu_button, .right_menu_button):not(.nlui-btn):not(.nlui-pill) { color: var(--nlui-text) !important; }
+body.nlui :is(.menu_button, .right_menu_button):focus:not(:focus-visible) { outline: none !important; box-shadow: none !important; }
+/* Changes bar in modal editors */
+.nlui-modal-body > .nlui-edit-bar { border-top: 0; }
+body.nlui .nlui-modal-body > .nlui-edit-bar.create { position: sticky !important; bottom: 0; display: flex !important; }
+.nlui-edit-bar [data-bar][hidden] { display: none !important; }
+body.nlui #rm_group_chats_block > .nlui-edit-bar { flex: 0 0 100% !important; width: 100% !important; box-sizing: border-box; }
+
+/* ===== Unified icon button focus: neutral icon, soft accent backplate ===== */
+body.nlui :is(.menu_button, .right_menu_button, .nlui-btn, .nlui-round, .nlui-tile-btn, .jg-button, .mes_button, .nlui-ca-group button, .nlui-row-actions button, .recentChat .chatActions > *):not(.nlui-pill-accent):not(.nlui-pill) { color: var(--nlui-text) !important; }
+body.nlui :is(.menu_button, .right_menu_button, .nlui-btn, .nlui-round, .nlui-tile-btn, .jg-button, .mes_button, .nlui-ca-main, .nlui-ca-group button, .nlui-row-actions button, .nlui-pin-go, .recentChat .chatActions > *, #avatar_controls .menu_button, .nlui-head-btns .menu_button, .nlui-ext-head .menu_button, .nlui-bgwin .jg-button):not(.nlui-pill-accent):is(:hover, :focus-visible) {
+    color: #fff !important; filter: none !important;
+    background: color-mix(in srgb, var(--nlui-accent) 22%, transparent) !important;
+    border-color: color-mix(in srgb, var(--nlui-accent) 45%, transparent) !important;
+    outline: none !important; box-shadow: none !important;
+}
+body.nlui :is(.menu_button, .right_menu_button, .nlui-btn, .nlui-round):is(.active, .toggleEnabled, .toggled, .toggleOn) { color: #fff !important; background: color-mix(in srgb, var(--nlui-accent) 28%, transparent) !important; }
+body.nlui :is(.danger, .redWarningBG, .caution, [data-act="delete"], #delete_button, #rm_group_delete, .nlui-greet-del):is(:hover, :focus-visible) { background: rgba(244, 63, 94, .2) !important; color: #fb7185 !important; border-color: rgba(244, 63, 94, .45) !important; }
+body.nlui .editor_maximize { border-radius: 8px; padding: 4px; }
+/* "Expand" right after its title */
+body.nlui :has(> .editor_maximize) { justify-content: flex-start !important; column-gap: 6px; }
+body.nlui :has(> .editor_maximize) > :is(span, .justifyLeft, .nlui-field-title, div:not(.wide100p)):not(.editor_maximize) { flex: 0 1 auto !important; }
+body.nlui .editor_maximize { margin: 0 !important; order: 0; }
+/* "Expand" everywhere like the character editor: a 32px round button */
+body.nlui .editor_maximize.editor_maximize { display: inline-flex !important; align-items: center; justify-content: center; width: 32px !important; height: 32px !important; min-width: 32px; padding: 0 !important; font-size: 13px !important; border-radius: 50% !important; background: rgba(255, 255, 255, .05) !important; color: #9a9aab !important; opacity: 1 !important; border: 0 !important; flex: none !important; }
+body.nlui .editor_maximize.editor_maximize:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--nlui-accent) 22%, transparent) !important; color: #fff !important; }
+body.nlui .nlui-gen-hidden { display: none !important; }
+
+/* Request window: tiles like the editors */
+#ts-request .ts-req-box { max-width: 720px !important; }
+#ts-request .ts-req-box .nlui-modal-head i { color: var(--nlui-accent-soft); margin-right: 6px; }
+#ts-request .ts-step1, .ts-step2 { display: flex; flex-direction: column; gap: 12px; }
+#ts-request .ts-step1[hidden], .ts-step2[hidden], .ts-new-only[hidden] { display: none !important; }
+#ts-request .ts-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+#ts-request .ts-cards button { flex: none; display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--nlui-line); background: rgba(0, 0, 0, .2); color: var(--nlui-text); font: inherit; cursor: pointer; }
+#ts-request .ts-cards button i { grid-row: span 2; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .06); color: var(--nlui-muted); }
+#ts-request .ts-cards button small { color: var(--nlui-muted); font-size: 12px; }
+#ts-request .ts-cards button:not(:disabled):hover { border-color: color-mix(in srgb, var(--nlui-accent) 45%, transparent); }
+#ts-request .ts-cards button.on { border-color: color-mix(in srgb, var(--nlui-accent) 60%, transparent); background: color-mix(in srgb, var(--nlui-accent) 14%, transparent); }
+#ts-request .ts-cards button.on i { background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)); color: #fff; }
+#ts-request .ts-cards button:disabled { opacity: .45; cursor: default; }
+#ts-request .ts-locks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+#ts-request .ts-greet-moods { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+#ts-request .ts-greet-moods:empty { display: none; }
+#ts-request .ts-req-box .nlui-tile > .nlui-us-row { padding: 8px 0; }
+@media (max-width: 520px) { #ts-request .ts-cards { grid-template-columns: 1fr; } }
+#ts-request .ts-mode.ts-cards { display: grid; margin: 4px 0 0; }
+#ts-request .ts-greet-count-row input { width: 80px; flex: none; }
+/* Favourites in group lists are not highlighted */
+body.nlui #rm_group_chats_block .group_member.is_fav .avatar,
+body.nlui #rm_group_chats_block .group_member.is_fav .avatar img { outline: none !important; border-color: transparent !important; box-shadow: none !important; }
+body.nlui #rm_group_chats_block .group_member.is_fav :is(.ch_name, .character_name_block, .ch_name *) { color: var(--nlui-text) !important; }
+body.nlui #rm_group_chats_block .group_member.is_fav { border-color: var(--nlui-line) !important; }
+body.nlui .nlui-pe-fav.fav_on { color: #fbbf24 !important; background: rgba(251, 191, 36, .16) !important; }
+/* The home page scrolls under the translucent header, no clipped strip */
+body.nlui-at-home #nlui-home { inset: 0 !important; padding-top: calc(var(--nlui-header) + 24px) !important; }
+
+/* Connection status in the menu and disabled Request */
+.nlui-item .nlui-dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.nlui-dot-on { background: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, .2); }
+.nlui-dot-off { background: #f87171; box-shadow: 0 0 0 3px rgba(248, 113, 113, .2); }
+body.nlui #nlui_request.nlui-disabled { opacity: .35; cursor: not-allowed; pointer-events: auto; background: rgba(255, 255, 255, .05) !important; color: var(--nlui-muted) !important; }
+body.nlui #nlui_request.nlui-disabled:is(:hover, :focus, :focus-visible, :active) { background: rgba(255, 255, 255, .05) !important; color: var(--nlui-muted) !important; border-color: transparent !important; outline: none !important; box-shadow: none !important; filter: none !important; transform: none !important; }
+body.nlui #avatar_controls #nlui_request.nlui-disabled, body.nlui #avatar_controls #nlui_request.nlui-disabled:is(:hover, :focus, :focus-visible, :active) { opacity: .3 !important; background: rgba(0, 0, 0, .25) !important; color: #6b6b78 !important; }
+/* Disabled pill buttons: darker than normal, no hover response */
+body.nlui .nlui-pill:disabled, body.nlui .nlui-pill:disabled:is(:hover, :focus, :focus-visible, :active) { opacity: .3 !important; background: rgba(0, 0, 0, .25) !important; color: #6b6b78 !important; border-color: transparent !important; cursor: not-allowed; filter: none !important; box-shadow: none !important; outline: none !important; }
+/* All disabled buttons: dim, no hover/focus/click, default cursor */
+body.nlui :is(button, .menu_button, .right_menu_button, .nlui-pill, .nlui-btn, .nlui-tile-btn, [role="button"]):is(:disabled, .disabled, .nlui-disabled, [aria-disabled="true"]),
+body.nlui :is(button, .menu_button, .right_menu_button, .nlui-pill, .nlui-btn, .nlui-tile-btn, [role="button"]):is(:disabled, .disabled, .nlui-disabled, [aria-disabled="true"]):is(:hover, :focus, :focus-visible, :active) {
+    pointer-events: none !important; cursor: default !important;
+    opacity: .3 !important; filter: none !important; transform: none !important;
+    box-shadow: none !important; outline: none !important;
+}
+body.nlui :is(.menu_button, .right_menu_button, .nlui-btn, .nlui-tile-btn, .nlui-pill):is(:disabled, .disabled, .nlui-disabled, [aria-disabled="true"]) { background: rgba(0, 0, 0, .25) !important; color: #6b6b78 !important; border-color: transparent !important; }
+/* Buttons in settings rows: sized to text; a row with a disabled button isn't clickable */
+body.nlui .nlui-us-row > .nlui-pill { align-self: center; flex: none; height: auto; }
+body.nlui .nlui-us-row:has(> .nlui-pill:disabled) { cursor: default; }
+/* ===== File cleanup ===== */
+body.nlui .dataMaidDialogHeader { display: flex; align-items: center; gap: 10px; }
+body.nlui .dataMaidHeaderInfo { flex: 1; border-radius: 14px !important; }
+body.nlui .dataMaidSummary { margin: 12px 2px 4px; font-size: 14px; font-weight: 600; color: var(--nlui-text); }
+body.nlui .dataMaidSummary:empty { display: none; }
+body.nlui .dataMaidPlaceholder { margin: 24px 0; text-align: center; color: var(--nlui-muted); }
+body.nlui .dataMaidResultsList { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+body.nlui .dataMaidCategory { background: var(--nlui-card) !important; border: 1px solid var(--nlui-line) !important; border-radius: 16px !important; overflow: hidden; }
+body.nlui .dataMaidCategory .inline-drawer-header { padding: 12px 14px !important; gap: 10px; }
+body.nlui .dataMaidCategoryHeader { display: flex; align-items: center; gap: 12px; flex: 1; }
+body.nlui .dataMaidCategoryDetails { flex: 1; text-align: left; }
+body.nlui .dataMaidCategoryName { font-weight: 600; font-size: 15px; }
+body.nlui .dataMaidCategoryDetails > small { display: block; color: var(--nlui-muted); margin: 2px 0 4px; }
+body.nlui .dataMaidCategoryInfo { color: var(--nlui-muted); display: flex; gap: 6px; align-items: center; }
+body.nlui .dataMaidDeleteAll.nlui-pill { flex: none; }
+body.nlui .dataMaidItem { background: rgba(0, 0, 0, .2); border-radius: 12px; padding: 8px 10px; }
+
+/* First-run welcome screen */
+.nlui-welcome-box { width: min(380px, calc(100vw - 32px)); padding: 32px 28px 26px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.nlui-welcome-title { font-size: 24px; font-weight: 700; background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.nlui-welcome-sub { color: var(--nlui-muted, rgba(255, 255, 255, .6)); margin-top: -6px; }
+.nlui-welcome-avatar { width: 120px; height: 120px; margin: 8px 0 4px; box-shadow: 0 0 0 3px var(--nlui-accent-soft, rgba(139, 92, 246, .25)); }
+.nlui-welcome-name { width: 100%; text-align: center; font-size: 16px; }
+.nlui-welcome-box .nlui-extra-hint { margin: 0; }
+.nlui-welcome-go { width: 100%; justify-content: center; margin-top: 6px; background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)) !important; color: #fff !important; border: 0 !important; font-weight: 600; }
+
+/* Character creation: only the floating Reset / Create bar, no native Create button */
+body.nlui #create_button_label { display: none !important; }
+
+/* Content scrolls under the floating header (chat like home), so the header's own rounded shadow falls on it and nothing is cut with a hard edge */
+body.nlui-in-chat #sheld { top: 0 !important; height: 100dvh !important; max-height: 100dvh !important; }
+body.nlui-in-chat #chat { padding-top: calc(var(--nlui-header) + 18px) !important; scroll-padding-top: calc(var(--nlui-header) + 18px); }
+body.nlui #nlui-header { box-shadow: 0 10px 28px rgba(0, 0, 0, .55) !important; }
+
+/* The chat has no own backdrop: messages sit directly on the page background */
+body.nlui #chat { background: transparent !important; }
+
+/* Init splash: short clean fade instead of the slow blur-out */
+#loader.splash-screen, #loader.splash-screen #load-spinner { transition: opacity .18s ease-out !important; }
+/* Init splash is shown full-screen on the page background, without a popup card */
+dialog:has(#loader.splash-screen) {
+    inset: 0 !important; margin: 0 !important; padding: 0 !important;
+    width: 100vw !important; height: 100dvh !important; max-width: none !important; max-height: none !important;
+    background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important;
+}
+dialog:has(#loader.splash-screen)::backdrop { background: transparent !important; backdrop-filter: none !important; }
+dialog:has(#loader.splash-screen) .popup-body, dialog:has(#loader.splash-screen) .popup-content { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+
+/* Chat Completion preset: title only; pills (rename / export / import / delete) beside the preset list; saving goes through the floating bar */
+body.nlui .nlui-preset-block .standoutHeader > .flex-container,
+body.nlui .nlui-preset-block #update_oai_preset,
+body.nlui .nlui-preset-block #new_oai_preset,
+body.nlui .nlui-preset-block [data-preset-manager-rename="openai"] { display: none !important; }
+body.nlui #nlui-preset-pills { display: flex; gap: 6px; align-items: center; margin-left: auto; flex: none; }
+/* Title like other windows, then one tile: the preset list on the left, pill buttons on the right */
+body.nlui .nlui-preset-block .standoutHeader { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 4px 4px 6px !important; }
+body.nlui .nlui-preset-block .standoutHeader strong { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--nlui-accent-soft); }
+/* Generation panel head: same as the character editor head */
+body.nlui #nlui-gen-head { flex: none; padding: 16px 16px 6px 22px; }
+body.nlui .nlui-preset-block .flexNoGap:has(#settings_preset_openai) {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+    background: var(--nlui-card); border: 1px solid var(--nlui-line); border-radius: var(--nlui-tile-radius); padding: 12px 14px;
+}
+body.nlui .nlui-preset-block .flexNoGap:has(#settings_preset_openai) > .marginLeft5 { display: none !important; }
+body.nlui #nlui-preset-pills .nlui-pill-icon { width: 34px; height: 34px; padding: 0; justify-content: center; }
+body.nlui #nlui-preset-pills [hidden] { display: none !important; }
+body.nlui #left-nav-panel .scrollableInner > #nlui-preset-savebar.dirty { margin: 14px 4px 0; }
+
+/* ST top bar is not used: no backdrop rectangle behind the header (beats body.no-blur #top-bar from toggle-dependent.css) */
+html body.nlui #top-bar { background: transparent !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border: 0 !important; }
+
+/* API connection: head like the editors, every section in its own card, profile buttons as round pills */
+body.nlui :is(#nlui-api-head, .nlui-panel-modalhead) { position: sticky; top: -18px; z-index: 6; margin: -18px -18px 8px; padding: 22px 18px 10px 26px; background: rgb(34, 35, 43); border-radius: 28px 28px 0 0; }
+body.nlui .nlui-api #model_sorting_form > .inline-drawer { background: var(--nlui-card); border: 1px solid var(--nlui-line); border-radius: var(--nlui-tile-radius); padding: 10px 14px; margin: 0 0 10px; }
+/* "Get a key: OpenRouter · Balance" on one line */
+body.nlui .nlui-api div:has(> .openrouter_view_credits) > br { display: none; }
+body.nlui .nlui-api .openrouter_view_credits::before { content: '·'; margin: 0 6px; color: var(--nlui-muted); }
+body.nlui .nlui-api .nlui-api-tile { background: var(--nlui-card); border: 1px solid var(--nlui-line); border-radius: var(--nlui-tile-radius); padding: 12px 14px; margin: 0 0 10px; }
+body.nlui .nlui-api .nlui-api-tile.nlui-api-tile-empty { display: none !important; }
+body.nlui .nlui-api .nlui-api-tile :is(h3, h4) { margin: 0 0 2px !important; color: var(--nlui-accent-soft) !important; }
+body.nlui .nlui-api .nlui-api-tile .nlui-api-tile { background: none; border: 0; padding: 0; margin: 10px 0 0; }
+body.nlui .nlui-api .nlui-api-tile label.nlui-api-switch { padding: 10px 0 2px !important; }
+body.nlui .nlui-api i.menu_button.fa-solid[id$="_connection_profile"] {
+    width: 34px; height: 34px; min-width: 34px; display: inline-flex !important; align-items: center; justify-content: center; padding: 0 !important; margin: 0 !important;
+    border-radius: 999px !important; background: rgba(255, 255, 255, .05) !important; border: 1px solid var(--nlui-line) !important; color: var(--nlui-text); font-size: 13px;
+}
+body.nlui .nlui-api i.menu_button.fa-solid[id$="_connection_profile"]:hover { background: color-mix(in srgb, var(--nlui-accent) 18%, transparent) !important; }
+body.nlui .nlui-api i#delete_connection_profile { background: rgba(244, 63, 94, .16) !important; color: #fb7185; border-color: transparent !important; }
+body.nlui .nlui-api .wide100p > .flex-container:has(> #view_connection_profile) { gap: 6px; align-items: center; }
+body.nlui .nlui-api .wide100p > .flex-container:has(> #view_connection_profile) > .nlui-choice { margin-right: auto; }
+/* API connection preset: just the title, no help link, no "what's in the profile" button */
+body.nlui .nlui-api .wide100p h3 .notes-link,
+body.nlui .nlui-api #view_connection_profile,
+body.nlui .nlui-api #connection_profile_details_content { display: none !important; }
+/* Card titles in the API panel are plain white */
+body.nlui .nlui-api .nlui-api-tile :is(h3, h4) { color: #fff !important; }
+
+/* One look for tiles everywhere: same card colour, border and radius; tile titles are white */
+body.nlui :is(.nlui-tile .nlui-field-title, .nlui-extra-field .nlui-field-title) { color: #fff !important; }
+
+/* ---------- Chat memory ---------- */
+body.nlui #chat .mes:is([is_user="true"], [is_system="true"]) .nlui-mem-btn,
+body.nlui.nlui-memory-off .nlui-mem-btn { display: none !important; }
+body.nlui .nlui-mem-btn.nlui-busy, .nlui-pill.nlui-busy i { animation: nlui-mem-pulse 1s ease-in-out infinite; color: var(--nlui-accent) !important; }
+@keyframes nlui-mem-pulse { 50% { opacity: .35; } }
+.nlui-mem-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.nlui-mem-btns { display: flex; gap: 6px; }
+.nlui-mem-text { min-height: 220px; resize: vertical; font-size: 14px; line-height: 1.5; }
+
+/* ---------- "… is typing" ---------- */
+#nlui-typing { display: flex; align-items: center; gap: 10px; margin: 6px 12px 10px; padding: 8px 14px 8px 8px; width: fit-content; max-width: 90%;
+    background: var(--nlui-card); border: 1px solid var(--nlui-line); border-radius: 999px; color: var(--nlui-muted); font-size: 13.5px;
+    opacity: 0; transform: translateY(6px); transition: opacity .18s ease, transform .18s ease; }
+#nlui-typing.show { opacity: 1; transform: none; }
+#nlui-typing img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+#nlui-typing b { color: var(--nlui-text); font-weight: 600; }
+.nlui-typing-dots { display: inline-flex; gap: 4px; margin-left: 2px; }
+.nlui-typing-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--nlui-accent); animation: nlui-typing-dot 1.2s ease-in-out infinite; }
+.nlui-typing-dots i:nth-child(2) { animation-delay: .15s; }
+.nlui-typing-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes nlui-typing-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .35; } 30% { transform: translateY(-5px); opacity: 1; } }
+body.reduced-motion .nlui-typing-dots i { animation: none; opacity: .7; }
+
+/* ---------- Emoji reactions ---------- */
+#nlui-react-layer { position: fixed; inset: 0; pointer-events: none; z-index: 9000; overflow: hidden; }
+.nlui-react { position: fixed; display: block; line-height: 1; text-align: center; will-change: transform, opacity; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .35)); }
+#nlui-typing:not(.show) { transition-duration: .12s; }
+@keyframes nlui-typing-in { from { opacity: 0; transform: translateY(6px); } }
+#nlui-typing.show { animation: nlui-typing-in .18s ease; }
+body.nlui #chat .mes.nlui-typing-hidden { display: none !important; }
+
+/* ===== Extension window: large title with the icon, a cross, the settings as a tile ===== */
+#nlui-extwin { z-index: 3100; }
+#nlui-extwin .nlui-modal-box { width: min(760px, 94vw); }
+#nlui-extwin .nlui-modal-body.nlui-ext { max-width: none; margin: 0; padding-bottom: 20px; }
+.nlui-extwin-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.nlui-extwin-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.nlui #nlui-extwin .nlui-extwin-content { display: block !important; background: var(--nlui-card); border: 1px solid var(--nlui-line) !important; border-radius: var(--nlui-tile-radius); padding: 14px 16px !important; }
+body.nlui #nlui-extwin .nlui-extwin-content .inline-drawer { margin: 10px 0 !important; }
+/* Manage extensions: no type icons (gears) next to the names; the Reset / Save capsule floats at the bottom */
+body.nlui .extensions_info .extension_icon { display: none !important; }
+body.nlui .extensions_info > .nlui-edit-bar.dirty { bottom: 0; }
+/* Favourite in every editor looks like the character editor's: a muted star, gold with a gold tint when on */
+body.nlui :is(#favorite_button, #group_favorite_button, .nlui-pe-fav):not(.fav_on):not(:hover) { color: var(--nlui-muted) !important; background: rgba(255, 255, 255, .05) !important; }
+body.nlui :is(#favorite_button, #group_favorite_button, .nlui-pe-fav).fav_on { color: #fbbf24 !important; background: rgba(251, 191, 36, .16) !important; opacity: 1 !important; }
+/* ST windows with only "Close": a Lume header (title + cross) instead of the footer button */
+body.nlui dialog.popup.nlui-closehead > .popup-body > .popup-controls,
+body.nlui dialog.popup.nlui-closehead .nlui-popup-head-src { display: none !important; }
+body.nlui dialog.popup .nlui-popup-head { flex: none; padding: 6px 0 10px 8px; text-align: left; }
+body.nlui dialog.popup .nlui-popup-head > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Background picker: the upload button right after the title */
+.nlui-bg-picker-title { display: flex; align-items: center; gap: 14px; }
+body.nlui .nlui-bg-picker-title #add_background_button_top { width: 36px; height: 36px; min-width: 36px; padding: 0 !important; margin: 0 !important; border-radius: 50% !important; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)) !important; color: #fff !important; border: 0 !important; }
+/* Prompt list: header close to the tiles and its columns over theirs; a wider tokens column that fits its title */
+body.nlui #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_list_separator { display: none !important; }
+body.nlui #completion_prompt_manager #completion_prompt_manager_list li { grid-template-columns: minmax(0, 1fr) 80px 64px !important; }
+body.nlui #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_list_head { padding: 2px 11px 2px !important; margin-bottom: 6px !important; border: 0 !important; }
+body.nlui #completion_prompt_manager #completion_prompt_manager_list li .prompt_manager_prompt_tokens { white-space: nowrap; text-align: right; justify-self: end; }
+/* "Send pictures": ST's empty support-icons box took a gap and pushed the title off the hint's edge */
+body.nlui .nlui-gen-switch[for="openai_media_inlining"] > .flex-container { display: none !important; }
+/* Extensions: the head is the same as in the other panels (title takes the size of the head) */
+body.nlui .nlui-ext-head.nlui-panel-modalhead { gap: 8px !important; flex-wrap: nowrap; width: auto !important; align-self: stretch; }
+body.nlui .nlui-ext-head.nlui-panel-modalhead h3 { font-size: inherit !important; font-weight: inherit !important; color: inherit !important; margin: 0 !important; }
+body.nlui .nlui-ext-head.nlui-panel-modalhead > .nlui-btn { margin-left: 4px; }
+/* Extension install window: header with a cross, a warning note, labelled fields, buttons in one row on the right */
+body.nlui dialog.popup.nlui-install-dlg { width: min(560px, 94vw); }
+body.nlui dialog.popup.nlui-install-dlg .popup-content { text-align: left; padding: 0 !important; }
+body.nlui dialog.popup.nlui-install-dlg .popup-button-cancel { display: none !important; }
+.nlui-install-warn { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: rgba(251, 146, 60, .08); border-left: 3px solid #fb923c; color: var(--nlui-muted); font-size: 13px; line-height: 1.5; }
+.nlui-install-warn > i { color: #fb923c; margin-top: 3px; }
+.nlui-install-warn b { color: var(--nlui-text); }
+.nlui-install-label, body.nlui dialog.popup.nlui-install-dlg .popup-inputs label span { display: block; margin: 16px 2px 6px; text-align: left; font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--nlui-accent-soft); }
+body.nlui dialog.popup.nlui-install-dlg .popup-inputs { margin: 0; }
+body.nlui dialog.popup.nlui-install-dlg .popup-inputs label { display: block; text-align: left; }
+body.nlui dialog.popup.nlui-install-dlg :is(.popup-input, .popup-inputs input) { width: 100% !important; box-sizing: border-box; min-height: 0 !important; height: auto; resize: none; margin: 0 !important; background: rgba(0, 0, 0, .22) !important; border: 1px solid transparent !important; border-radius: 12px !important; padding: 10px 14px !important; font-size: 14px; }
+body.nlui dialog.popup.nlui-install-dlg :is(.popup-input, .popup-inputs input):focus { outline: none; border-color: color-mix(in srgb, var(--nlui-accent) 50%, transparent) !important; }
+body.nlui dialog.popup.nlui-install-dlg .popup-controls { align-self: stretch; width: auto; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+body.nlui dialog.popup.nlui-install-dlg .popup-controls .menu_button { flex: none; width: auto !important; min-width: 0; white-space: nowrap; padding: 9px 18px !important; border-radius: 999px !important; margin: 0 !important; }
+
+/* ===== Sliders everywhere: a thin track filled with the accent up to the handle (--nlui-fill from range-fill.js), a white handle with an accent ring ===== */
+body.nlui input[type="range"] {
+    -webkit-appearance: none; appearance: none; height: 6px; padding: 0; border: 0 !important; border-radius: 999px; cursor: pointer; filter: none !important;
+    background: linear-gradient(90deg, var(--nlui-accent), var(--nlui-accent2)) 0 0 / var(--nlui-fill, 0%) 100% no-repeat, rgba(255, 255, 255, .1) !important;
+}
+body.nlui input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff; cursor: pointer;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--nlui-accent) 35%, transparent), 0 2px 6px rgba(0, 0, 0, .45); transition: box-shadow .12s, transform .12s;
+}
+body.nlui input[type="range"]::-moz-range-thumb {
+    width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff; cursor: pointer;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--nlui-accent) 35%, transparent), 0 2px 6px rgba(0, 0, 0, .45);
+}
+body.nlui input[type="range"]::-moz-range-track { background: transparent; }
+body.nlui input[type="range"]:hover::-webkit-slider-thumb, body.nlui input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 6px color-mix(in srgb, var(--nlui-accent) 40%, transparent), 0 2px 6px rgba(0, 0, 0, .45); }
+body.nlui input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
+body.nlui input[type="range"]:focus-visible { outline: none !important; }
+body.nlui input[type="range"]:disabled { opacity: .4; cursor: default; }

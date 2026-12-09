@@ -1,0 +1,10 @@
+{
+    "display_name": "Параметры персонажа",
+    "loading_order": 100,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "Lume",
+    "version": "1.0.0"
+}
