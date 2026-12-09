@@ -1,6 +1,6 @@
 <h3 align="center">| <a href="https://github.com/easynull/Lume#readme"> ENGLISH </a> | <a href="#"> > РУССКИЙ < </a> |</h3>
 
-<h1 align="center">Lume <img src="https://github.com/easynull/Lume/tree/master/public/img/lume.svg" width="32" height="32" alt="логотип Lume"></h1> 
+<h1 align="center">Lume <img src="https://github.com/easynull/Lume/blob/master/public/img/lume.svg" width="32" height="32" alt="логотип Lume"></h1> 
 
 <p align="center">Обновленная оболочка для SillyTavern: единый спокойный интерфейс для чатов персонажей на русском и английском языках.</p>
 
