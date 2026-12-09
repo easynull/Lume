@@ -1,10 +1,10 @@
 <h3 align="center">| <a href="https://github.com/easynull/Lume#readme"> ENGLISH </a> | <a href="#"> > РУССКИЙ < </a> |</h3>
 
-<h1 align="center">Lume <img src="https://raw.githubusercontent.com/easynull/Lume/master/public/img/lume.svg" width="32" height="32" alt="логотип Lume"></h1> 
+<h1 align="center">Lume <img src="https://github.com/easynull/Lume/master/public/img/lume.svg" width="32" height="32" alt="логотип Lume"></h1> 
 
 <p align="center">Обновленная оболочка для SillyTavern: единый спокойный интерфейс для чатов персонажей на русском и английском языках.</p>
 
-![Главная страница](https://raw.githubusercontent.com/easynull/Lume/master/docs/img/home.png)
+![Главная страница](https://github.com/easynull/Lume/blob/master/docs/img/home.png)
 
 #### Lume — это модифицированная версия [SillyTavern](https://github.com/SillyTavern/SillyTavern) 1.19.0. Движок тот же: подключение к API, создание промтов, пресеты, файлы чатов и система расширений работают так же, как в ST.
 
