@@ -111,6 +111,11 @@ async function save(kind, btn) {
                 await bustAvatar(avatar);
             }
         } else {
+            if (globalThis.nluiGroupCreating?.()) {
+                if ($('#rm_group_submit').prop('disabled')) { toastr.warning(t('Добавьте в группу хотя бы одного участника')); return; }
+                $('#rm_group_submit').trigger('click');
+                return;
+            }
             if (!c.groupId) return;
             const g = c.groups.find(x => x.id === c.groupId);
             const desc = document.getElementById('nlui_group_desc');
@@ -169,7 +174,6 @@ function buildBar(kind) {
     const bar = document.createElement('div');
     bar.className = 'nlui-edit-bar';
     bar.innerHTML = `
-        <span class="nlui-edit-state"></span>
         <button type="button" class="nlui-pill" data-act="reset"><i class="fa-solid fa-rotate-left"></i> ${t('Сбросить')}</button>
         <button type="button" class="nlui-pill nlui-pill-accent" data-act="save"><i class="fa-solid fa-floppy-disk"></i> ${t('Сохранить')}</button>`;
     bar.addEventListener('click', (e) => {
@@ -185,7 +189,8 @@ function updateBars() {
     for (const kind of Object.keys(BLOCKS)) {
         const bar = document.querySelector(`${BLOCKS[kind].block} > .nlui-edit-bar`);
         if (!bar) continue;
-        const isCreate = kind === 'char' && $('#create_button').attr('value') === 'Create';
+        // Creating a character or a group: the bar offers Create, like Save
+        const isCreate = kind === 'char' ? $('#create_button').attr('value') === 'Create' : !!globalThis.nluiGroupCreating?.();
         bar.querySelector('[data-act="save"]').innerHTML = isCreate
             ? t('<i class="fa-solid fa-user-plus"></i> Создать')
             : t('<i class="fa-solid fa-floppy-disk"></i> Сохранить');
@@ -193,7 +198,6 @@ function updateBars() {
         bar.classList.toggle('dirty', dirty || isCreate);
         bar.parentElement?.classList.toggle('nlui-has-dirty', dirty || isCreate);
         bar.classList.toggle('create', isCreate);
-        bar.querySelector('.nlui-edit-state').textContent = dirty ? t('Есть изменения') : '';
     }
 }
 

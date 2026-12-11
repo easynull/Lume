@@ -154,3 +154,52 @@ router.post('/upload', async function (request, response) {
         response.sendStatus(500);
     }
 });
+
+// Lume: phone backgrounds. They live in backgrounds/_phone: ST lists only the files of the backgrounds folder itself,
+// so the PC never sees them; a phone lists both. The client calls them "_phone/<file>".
+const PHONE_DIR = '_phone';
+const phoneDir = (request) => path.join(request.user.directories.backgrounds, PHONE_DIR);
+const phoneName = (name) => {
+    const clean = sanitize(String(name || ''));
+    return clean && clean === String(name) ? clean : null;
+};
+
+router.post('/phone/all', function (request, response) {
+    const dir = phoneDir(request);
+    const images = fs.existsSync(dir) ? getImages(dir) : [];
+    response.json({ images: images.map(f => ({ filename: `${PHONE_DIR}/${f}`, isAnimated: false })) });
+});
+
+router.post('/phone/upload', function (request, response) {
+    try {
+        if (!request.file) return response.sendStatus(400);
+        const img_path = path.join(request.file.destination, request.file.filename);
+        const filename = sanitize(request.file.originalname);
+        if (!filename) return response.sendStatus(400);
+        fs.mkdirSync(phoneDir(request), { recursive: true });
+        fs.copyFileSync(img_path, path.join(phoneDir(request), filename));
+        fs.unlinkSync(img_path);
+        response.send(`${PHONE_DIR}/${filename}`);
+    } catch (err) {
+        console.error(err);
+        response.sendStatus(500);
+    }
+});
+
+router.post('/phone/delete', function (request, response) {
+    const name = phoneName(request.body?.bg);
+    if (!name) return response.sendStatus(400);
+    const file = path.join(phoneDir(request), name);
+    if (!fs.existsSync(file)) return response.sendStatus(404);
+    fs.unlinkSync(file);
+    response.send('ok');
+});
+
+router.post('/phone/rename', function (request, response) {
+    const from = phoneName(request.body?.old_bg), to = phoneName(request.body?.new_bg);
+    if (!from || !to) return response.sendStatus(400);
+    const a = path.join(phoneDir(request), from), b = path.join(phoneDir(request), to);
+    if (!fs.existsSync(a) || fs.existsSync(b)) return response.sendStatus(400);
+    fs.renameSync(a, b);
+    response.send('ok');
+});

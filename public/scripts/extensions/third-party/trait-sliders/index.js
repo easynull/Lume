@@ -167,6 +167,7 @@ function buildBlock(character) {
             blocks.push(`[${t('Текущие параметры персонажа')} ${character.name} ${t('по абсолютной шкале от 1 до')} ${MAX_VALUE}: 5 — ${t('обычный человек, 25 — предел человеческих возможностей, выше — сверхчеловеческий уровень,')} ${MAX_VALUE} — ${t('абсолютный максимум.')} ` +
                 t('Каждый балл имеет значение: +1 — небольшое, но различимое усиление, +3 — заметная разница, +5 — явно другой уровень. ') +
                 t('Не округляй значения до уровня: 22 и 25 описывай по-разному. Передавай параметры через описание тела, поведения и реакций. ') +
+                t('Это постоянные факты о теле, а не задание на каждый ответ: подробно показывай их, когда они впервые видны или что-то в них меняется, дальше хватит пары слов. ') +
                 `${parts.join('; ')}.]`);
         }
         text = blocks.join('\n');
@@ -389,9 +390,11 @@ function applyTraits(data, { reset = false, forceAge = false } = {}) {
     }
     if (reset) {
         const fire = (el) => el.dispatchEvent(new Event('input', { bubbles: true }));
-        document.querySelectorAll('#ts-traits-wrap [data-trait]').forEach((el) => { el.value = '0'; fire(el); });
-        document.querySelectorAll('#ts-traits-wrap [data-flag]').forEach((el) => { el.checked = false; fire(el); });
-        document.querySelectorAll('#ts-traits-wrap [data-float]').forEach((el) => { el.value = el.min || '1'; fire(el); });
+        // Parameters locked in Request keep their values
+        const keep = (el, attr) => reqLocked.has(el.getAttribute(attr));
+        document.querySelectorAll('#ts-traits-wrap [data-trait]').forEach((el) => { if (keep(el, 'data-trait')) return; el.value = '0'; fire(el); });
+        document.querySelectorAll('#ts-traits-wrap [data-flag]').forEach((el) => { if (keep(el, 'data-flag')) return; el.checked = false; fire(el); });
+        document.querySelectorAll('#ts-traits-wrap [data-float]').forEach((el) => { if (keep(el, 'data-float')) return; el.value = el.min || '1'; fire(el); });
     }
     const adult = draftAdult();
     const allowed = new Map();
@@ -430,6 +433,33 @@ function currentTraits() {
     return { age: draft.age ?? null, values, flags, floats: draft.floats || {} };
 }
 
+// ---------- Locks in Request: single parameters or a whole category stay as they are ----------
+// Request passes the chosen lock ids (lockGroups ids) before every run; a category id expands to its parameters.
+let reqLocked = new Set();
+function lockGroups() {
+    const groups = [{ id: 'g:age', label: t('Возраст'), items: [{ id: 'age', label: t('Возраст') }] }];
+    for (const g of GROUPS.filter(x => !x.shared)) {
+        const items = [];
+        for (const [id, label, flag] of groupItems(g)) { items.push({ id, label }); if (flag) items.push({ id: flag.id, label: flag.label }); }
+        for (const sec of g.sections ?? []) for (const f of sec.floats ?? []) items.push({ id: f.id, label: f.label });
+        groups.push({ id: `g:${g.title}`, label: g.title, items });
+    }
+    return groups;
+}
+function setLocks(ids) {
+    reqLocked = new Set();
+    for (const g of lockGroups()) {
+        const whole = ids.has(g.id);
+        for (const it of g.items) if (whole || ids.has(it.id)) reqLocked.add(it.id);
+    }
+}
+const stripLocked = (v) => {
+    if (!v) return v;
+    const out = { age: reqLocked.has('age') ? undefined : v.age, values: {}, flags: {}, floats: {} };
+    for (const k of ['values', 'flags', 'floats']) for (const [id, x] of Object.entries(v[k] ?? {})) if (!reqLocked.has(id)) out[k][id] = x;
+    return out;
+};
+
 const TRAITS_PROVIDER = {
     key: 'traits',
     label: t('Возраст и параметры'),
@@ -440,13 +470,16 @@ const TRAITS_PROVIDER = {
         return `- age: number, or null if not applicable.
 - values / flags / floats: character parameters. Absolute scale 0–${MAX_VALUE}: 0 = not set, 5 = average person, 12 = pronounced, 25 = human limit, above = superhuman. Emotions are the base state. Groups marked 18+ (${GROUPS.filter(g => g.adult && !g.shared).map(g => g.title).join(', ')}) only if the character is ${MIN_ADULT_AGE} or older.
   Parameters (id: group / label):
-${traitCatalog(true).split(NL).map(l => '  ' + l).join(NL)}`;
+${traitCatalog(true).split(NL).map(l => '  ' + l).join(NL)}${reqLocked.size ? `
+  Locked by the user, leave them exactly as they are and do not return them: ${[...reqLocked].join(', ')}.` : ''}`;
     },
+    lockGroups,
+    setLocks,
     shape: '"age": null, "values": {"id": 0}, "flags": {"id": true}, "floats": {"id": 1}',
     naming: '- «Возраст» → age; «Параметры» or slider names → values / flags / floats',
     reasonKeys: '"age", or a parameter id',
     normalize: (data) => ('values' in data || 'age' in data || 'flags' in data || 'floats' in data)
-        ? { age: data.age, values: data.values ?? {}, flags: data.flags ?? {}, floats: data.floats ?? {} } : null,
+        ? stripLocked({ age: data.age, values: data.values ?? {}, flags: data.flags ?? {}, floats: data.floats ?? {} }) : null,
     apply: (v, { reset = false } = {}) => {
         const n = applyTraits(v, { reset, forceAge: true });
         if (!n && !(Number(v.age) > 0)) return null;

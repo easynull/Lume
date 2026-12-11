@@ -25,7 +25,6 @@ import { Popup } from '../../../popup.js';
 
 // ── Injection State ───────────────────────
 
-let _ppInjectionStats = null;  // { total, imageCount, sources } from last injection
 let _pp_personaDropdownObserver = null;
 
 // ── Panel Watchers (Gallery + Persona) ─────────
@@ -78,12 +77,11 @@ function startPanelWatchers() {
 
 function _onChatChanged() {
     clearFetchCache();
-    _ppInjectionStats = null;
     refreshTokenEstimate();
 }
 
 async function _onPromptReady(eventData) {
-    _ppInjectionStats = await onPromptReady(eventData);
+    await onPromptReady(eventData);
 }
 
 function _onSettingsUpdated() {
@@ -91,14 +89,7 @@ function _onSettingsUpdated() {
     refreshTokenEstimate();
 }
 
-function _onGenerationEnded() {
-    if (!_ppInjectionStats || !_ppInjectionStats.imageCount) return;
-    if (!getSettings().injectionIndicatorEnabled) return;
-    $('.pp-injection-indicator').remove();
-    const s = _ppInjectionStats;
-    const $indicator = $(`<div class="pp-injection-indicator">🖼 ${s.imageCount} image${s.imageCount !== 1 ? 's' : ''} · ~${s.total.toLocaleString()} tokens</div>`);
-    $('#chat .mes').last().append($indicator);
-}
+// local fix (Lume): the "N images · ~N tokens" hint under messages is removed
 
 function _onChatBlockClick(e) {
     if ($(e.target).closest([SEL.pastChatCross, SEL.exportRawChatButton, SEL.exportChatButton, SEL.renameChatButton].join(', ')).length) return;
@@ -289,7 +280,6 @@ export async function activate() {
     await pruneOrphanedPersonaImages();
     await addSettingsUI();
     eventSource.on(event_types.CHAT_COMPLETION_PROMPT_READY, _onPromptReady);
-    eventSource.on(event_types.GENERATION_ENDED, _onGenerationEnded);
     eventSource.on(event_types.PERSONA_CHANGED, _onPersonaChanged);
     eventSource.on(event_types.CHAT_CHANGED, _onChatChanged);
     eventSource.on(event_types.SETTINGS_UPDATED, _onSettingsUpdated);
@@ -371,7 +361,6 @@ export async function deactivate() {
 
     // ── EventSource listeners ──
     eventSource.removeListener(event_types.CHAT_COMPLETION_PROMPT_READY, _onPromptReady);
-    eventSource.removeListener(event_types.GENERATION_ENDED, _onGenerationEnded);
     eventSource.removeListener(event_types.PERSONA_CHANGED, _onPersonaChanged);
     eventSource.removeListener(event_types.CHAT_CHANGED, _onChatChanged);
     eventSource.removeListener(event_types.SETTINGS_UPDATED, _onSettingsUpdated);

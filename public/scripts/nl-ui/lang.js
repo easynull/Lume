@@ -6,7 +6,9 @@ import { t } from './i18n.js';
 import { power_user } from '../power-user.js';
 const ctx = () => SillyTavern.getContext();
 const KEY = 'nlui_char_lang';      // ui | orig | language code
-const MAP_KEY = 'nlui_name_tr';    // { maps: { language code: { original: translation } } }
+// Translations of names and card descriptions live in the user's settings file on the server (shared by every device):
+// extension_settings.nlui_name_tr = { maps: { language code: { original: translation } }, desc: { language code: { key: { src, tr } } } }
+const MAP_KEY = 'nlui_name_tr';
 const REPLY_KEY = 'nlui_reply_lang'; // '1' | '0'
 
 export const LANGS = [
@@ -25,14 +27,25 @@ export const targetLang = () => { const v = langSetting(); return v === 'ui' || 
 export const langName = (code = targetLang()) => ENGLISH_NAMES[code] || code;
 export const replyLangOn = () => localStorage.getItem(REPLY_KEY) !== '0';
 
-let cache = null;
 function store() {
-    if (!cache) {
-        try { cache = JSON.parse(localStorage.getItem(MAP_KEY) || 'null'); } catch { cache = null; }
-        if (!cache || typeof cache.maps !== 'object') cache = { maps: {} };
-        if (typeof cache.desc !== 'object' || !cache.desc) cache.desc = {};
-    }
-    return cache;
+    const es = ctx().extensionSettings;
+    let s = es[MAP_KEY];
+    if (!s || typeof s.maps !== 'object' || !s.maps) s = es[MAP_KEY] = { maps: {}, desc: {} };
+    if (typeof s.desc !== 'object' || !s.desc) s.desc = {};
+    return s;
+}
+const persist = () => ctx().saveSettingsDebounced();
+
+/** Earlier versions kept translations in this browser: move them into the settings file once (the file wins on conflicts). */
+function migrateFromBrowser() {
+    let old = null;
+    try { old = JSON.parse(localStorage.getItem(MAP_KEY) || 'null'); } catch { /* broken: dropped */ }
+    if (!old) return;
+    const s = store();
+    for (const [lang, map] of Object.entries(old.maps || {})) s.maps[lang] = { ...map, ...(s.maps[lang] || {}) };
+    for (const [lang, map] of Object.entries(old.desc || {})) s.desc[lang] = { ...map, ...(s.desc[lang] || {}) };
+    localStorage.removeItem(MAP_KEY);
+    persist();
 }
 const currentMap = () => (langSetting() === 'orig' ? null : store().maps[targetLang()] || null);
 
@@ -45,7 +58,10 @@ export function displayName(name) {
 export function displayDesc(avatar, text) {
     if (!text || langSetting() === 'orig') return text;
     const e = store().desc[targetLang()]?.[avatar];
-    return e && e.src === text ? e.tr : text;
+    if (!e || e.src !== text) return text;
+    // A translation that lost a {{macro}} of the original is not shown
+    const macros = text.match(/\{\{[^{}]+\}\}/g) || [];
+    return macros.every(m => e.tr.includes(m)) ? e.tr : text;
 }
 export const translatedCount = () => Object.keys(currentMap() || {}).length;
 export const langLabel = (code = targetLang()) => LANGS.find(([v]) => v === code)?.[1] || langName(code);
@@ -75,14 +91,22 @@ export function translateNames({ missingOnly = false } = {}) {
         const all = allNames();
         const old = store().maps[targetLang()] || {};
         const names = missingOnly ? all.filter(n => !(n in old)) : all;
-        if (!names.length) return 0;
+        // No new names, but a card description changed: translate just that
+        if (!names.length) {
+            const n = await translateDescriptions();
+            if (n) refreshNames();
+            return 0;
+        }
         const lang = langName();
         const prompt = `Localize these roleplay character names for display to a ${lang}-speaking user.
 Use the form a native ${lang} speaker would expect: the established official localization if the character is well known, otherwise a natural transliteration. Names already written in ${lang} stay unchanged. Do not add titles, explanations or quotes inside values.
 
 Names (JSON array):
 ${JSON.stringify(names)}
-
+${!missingOnly && Object.keys(old).length ? `
+Current translations (keep each one exactly as it is unless it is wrong):
+${JSON.stringify(Object.fromEntries(names.filter(n => n in old).map(n => [n, old[n]])))}
+` : ''}
 Reply with a single JSON object only, mapping every original name to its ${lang} form: {"original": "localized"}`;
         const raw = await ctx().generateRaw({
             prompt: [{ role: 'user', content: prompt }],
@@ -98,7 +122,7 @@ Reply with a single JSON object only, mapping every original name to its ${lang}
             else if (missingOnly) map[n] = n; // keep as is, so the same name isn't sent again and again
         }
         store().maps[targetLang()] = map;
-        localStorage.setItem(MAP_KEY, JSON.stringify(cache));
+        persist();
         try { await translateDescriptions(); } catch (err) { console.error('[nl-ui] descriptions', err); }
         refreshNames();
         return Object.keys(map).length;
@@ -107,9 +131,7 @@ Reply with a single JSON object only, mapping every original name to its ${lang}
 }
 
 /** Translate card descriptions of characters, groups and personas (display only; never sent in the prompt). */
-async function translateDescriptions() {
-    const lang = langName();
-    const code = targetLang();
+function cardDescriptions() {
     const descs = {};
     for (const ch of ctx().characters) {
         const raw = String(ch?.data?.creator_notes || ch?.creatorcomment || '').trim();
@@ -123,32 +145,82 @@ async function translateDescriptions() {
         const raw = String(d?.title || '').trim();
         if (raw && power_user.personas?.[id] !== undefined) descs[`persona:${id}`] = raw.slice(0, 1500);
     }
-    const keys = Object.keys(descs);
-    const done = store().desc[code] || {};
-    const todo = keys.filter(k => done[k]?.src !== descs[k]);
-    if (!todo.length) return 0;
-    const input = Object.fromEntries(todo.map(k => [k, descs[k]]));
-    const prompt = `Translate these short card descriptions (characters, groups, user personas) into ${lang} for display to a ${lang}-speaking user. Keep the meaning, tone and any {{char}} / {{user}} macros. Texts already in ${lang} stay unchanged.
+    return descs;
+}
+/** Descriptions that are new or changed since their translation. */
+const pendingDescs = (descs = cardDescriptions()) => Object.keys(descs).filter(k => store().desc[targetLang()]?.[k]?.src !== descs[k]);
 
-Input (JSON object, key: description):
+async function translateDescriptions() {
+    const lang = langName();
+    const code = targetLang();
+    const descs = cardDescriptions();
+    const done = store().desc[code] || {};
+    const todo = pendingDescs(descs);
+    if (!todo.length) return 0;
+    // Macros ({{char}}, {{user}}…) travel as numbered markers the model must copy as is, and are put back afterwards
+    const masks = {};
+    const mask = (k, text) => String(text).replace(/\{\{[^{}]+\}\}/g, (m) => { (masks[k] ??= []).push(m); return `[[M${masks[k].length - 1}]]`; });
+    const maskPrev = (k, text) => String(text).replace(/\{\{[^{}]+\}\}/g, (m) => { const i = (masks[k] ?? []).indexOf(m); return i >= 0 ? `[[M${i}]]` : m; });
+    const texts = Object.fromEntries(todo.map(k => [k, mask(k, descs[k])]));
+    // The earlier translation goes along only when the text changed a little: then a still fitting one is kept
+    const words = (x) => new Set(String(x).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []);
+    const similar = (a, b) => { const A = words(a), B = words(b); let n = 0; for (const w of A) if (B.has(w)) n++; return n / Math.max(1, Math.max(A.size, B.size)); };
+    const prevOf = (k) => (done[k]?.tr && done[k].src && similar(done[k].src, descs[k]) >= 0.6 ? maskPrev(k, done[k].tr) : null);
+    // Scripts without Latin letters: a reply that is still mostly Latin was not translated
+    const nonLatin = ['ru', 'uk', 'ja', 'zh', 'ko', 'ar'].includes(code);
+    const untranslated = (v) => {
+        if (!nonLatin) return false;
+        const plain = v.replace(/\[\[M\d+\]\]/g, '');
+        const latin = (plain.match(/[A-Za-z]/g) || []).length;
+        const letters = (plain.match(/\p{L}/gu) || []).length;
+        return letters > 0 && latin / letters > 0.3;
+    };
+    const ask = async (keys, withPrev) => {
+        const input = {};
+        for (const k of keys) {
+            input[k] = { text: texts[k] };
+            const prev = withPrev ? prevOf(k) : null;
+            if (prev) input[k].previous = prev;
+        }
+        const prompt = `Translate these short card descriptions (characters, groups, user personas) into ${lang} for display to a ${lang}-speaking user. Translate the whole text, every sentence. Keep the meaning and tone. Texts already in ${lang} stay unchanged.
+Markers like [[M0]], [[M1]] stand for names: copy every marker exactly once, unchanged, in the place where it fits the translated sentence.
+"previous", when given, is the earlier ${lang} translation of a slightly older version of the text. If it fully and correctly translates the new text, return it unchanged, word for word. Otherwise translate the new text, keeping the wording of "previous" where it still fits.
+
+Input (JSON object, key: {"text", "previous"?}):
 ${JSON.stringify(input, null, 1)}
 
 Reply with a single JSON object only, with the same keys: {"key": "translated description"}`;
-    const raw = await ctx().generateRaw({
-        prompt: [{ role: 'user', content: prompt }],
-        systemPrompt: 'You translate short texts. Reply with JSON only.',
-        responseLength: Math.min(8000, 2000 + todo.reduce((n, k) => n + Math.ceil(descs[k].length / 2), 0)),
-        trimNames: false,
-    });
-    const data = extractJson(raw);
-    for (const k of todo) {
-        const v = typeof data[k] === 'string' ? data[k].trim() : '';
-        if (v) done[k] = { src: descs[k], tr: v };
+        const raw = await ctx().generateRaw({
+            prompt: [{ role: 'user', content: prompt }],
+            systemPrompt: 'You translate short texts. Reply with JSON only.',
+            responseLength: Math.min(8000, 2000 + keys.reduce((n, k) => n + Math.ceil(descs[k].length / 2), 0)),
+            trimNames: false,
+        });
+        return extractJson(raw);
+    };
+    let left = todo;
+    for (const withPrev of [true, false]) { // a failed translation is asked once more, from scratch
+        if (!left.length) break;
+        const data = await ask(left, withPrev);
+        const failed = [];
+        for (const k of left) {
+            const v = typeof data[k] === 'string' ? data[k].trim() : '';
+            const list = masks[k] ?? [];
+            const restored = v.replace(/\[\[M(\d+)\]\]/g, (m, i) => list[i] ?? m);
+            // Lost or doubled a name marker, or left the text untranslated: not saved, the original is shown
+            if (!v || list.some((_, i) => v.split(`[[M${i}]]`).length !== 2) || /\[\[M\d+\]\]/.test(restored) || untranslated(v)) {
+                console.warn('[nl-ui] description translation rejected', k, v);
+                failed.push(k);
+                continue;
+            }
+            done[k] = { src: descs[k], tr: restored };
+        }
+        left = failed;
     }
     // Don't keep descriptions of deleted characters, groups or personas
     for (const k of Object.keys(done)) if (!descs[k]) delete done[k];
     store().desc[code] = done;
-    localStorage.setItem(MAP_KEY, JSON.stringify(cache));
+    persist();
     return todo.length;
 }
 
@@ -246,8 +318,9 @@ function translateNewNames() {
         const old = store().maps[targetLang()];
         if (!old) return;
         const missing = allNames().filter(n => !(n in old));
-        const key = `${targetLang()}|${missing.join('|')}`;
-        if (!missing.length || autoFailed.has(key)) return;
+        const descs = pendingDescs();
+        const key = `${targetLang()}|${missing.join('|')}|${descs.join('|')}`;
+        if ((!missing.length && !descs.length) || autoFailed.has(key)) return;
         try { await translateNames({ missingOnly: true }); } catch (err) { autoFailed.add(key); console.warn('[nl-ui] new names', err); }
     }, 1500);
 }
@@ -256,6 +329,8 @@ export function initLang() {
     globalThis.nluiName = displayName;
     globalThis.nluiLang = { displayName, displayDesc, langName, langLabel, targetLang, uiLang, fillMacros };
     const { eventSource, event_types } = ctx();
+    // Settings are loaded by APP_READY: move translations kept in the browser, then redraw names
+    eventSource.once(event_types.APP_READY, () => { migrateFromBrowser(); refreshNames(); });
     for (const ev of [event_types.APP_READY, event_types.ONLINE_STATUS_CHANGED, event_types.CHAT_CHANGED, event_types.CHARACTER_EDITED, event_types.CHARACTER_RENAMED, event_types.GROUP_UPDATED, event_types.SETTINGS_UPDATED]) {
         if (ev) eventSource.on(ev, translateNewNames);
     }

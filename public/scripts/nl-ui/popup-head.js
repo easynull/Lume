@@ -50,6 +50,17 @@ function decorate(dlg) {
     if (dlg.dataset.nluiHead) return;
     const content = dlg.querySelector('.popup-content');
     if (content?.querySelector('.nlui-install-ext')) { dlg.dataset.nluiHead = '1'; decorateInstall(dlg); return; }
+    // Expanded text editor ("Expand" next to a field): its title in the header, a cross instead of "OK"
+    if (content?.querySelector('.maximized_textarea')) {
+        const ok = dlg.querySelector('.popup-button-ok');
+        if (!ok) return;
+        dlg.dataset.nluiHead = '1';
+        const src = content.querySelector('.nlui-max-title');
+        src?.classList.add('nlui-popup-head-src');
+        addHead(dlg, src?.textContent.trim() || t('Редактор'), ok);
+        dlg.classList.add('nlui-closehead', 'nlui-max-dlg');
+        return;
+    }
     const controls = dlg.querySelector('.popup-controls');
     const ok = controls?.querySelector('.popup-button-ok');
     const buttons = [...(controls?.children || [])].filter(shown);

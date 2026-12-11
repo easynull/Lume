@@ -60,9 +60,9 @@ function nameFor(img, a) {
 
 const xml = (s) => s.replace(/[&<>'"]/g, (c) => `&#${c.charCodeAt(0)};`);
 /** A square picture with the first letter of the name on the accent gradient. */
-function letterUrl(name) {
-    // First letter or digit ("[Unnamed Persona]" → U); no name yet: a dash
-    const letter = (name.match(/[\p{L}\p{N}]/u)?.[0] || '-').toLocaleUpperCase();
+export function letterUrl(name) {
+    // First letter or digit ("[Unnamed Persona]" → U); no name yet: a question mark
+    const letter = (String(name || '').match(/[\p{L}\p{N}]/u)?.[0] || '?').toLocaleUpperCase();
     const css = getComputedStyle(document.documentElement);
     const a1 = css.getPropertyValue('--nlui-accent').trim() || '#8b5cf6';
     const a2 = css.getPropertyValue('--nlui-accent2').trim() || '#e879f9';

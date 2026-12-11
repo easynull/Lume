@@ -1,5 +1,6 @@
 // Home page: pinned assistant, character and group lists, a separate chats window.
 import { getPermanentAssistantAvatar, openPermanentAssistantChat } from '../welcome-screen.js';
+import { letterUrl } from './avatar-display.js';
 import { openGroupById, deleteGroupChatByName } from '../group-chats.js';
 import { doNewChat, deleteCharacter, getThumbnailUrl, deleteCharacterChatByName } from '../../script.js';
 import { getCurrentLocale } from '../i18n.js';
@@ -34,13 +35,21 @@ const ctx = () => SillyTavern.getContext();
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const thumb = (avatar) => getThumbnailUrl('avatar', avatar);
 
+/** A picture the user set for the group: not ST's stock image and not a letter picture (once saved by mistake). */
+export const isCustomGroupAvatar = (g) => {
+    const url = String(g?.avatar_url || '');
+    return !!url && !url.startsWith('data:image/svg+xml') && !/(^|\/)img\/ai4\.png$|default/.test(url);
+};
+
+/** Group avatar: its own picture; otherwise the first member, or the first two side by side; no members: a letter. */
 export function groupCollage(group, cls = '') {
     const c = ctx();
-    if (group?.avatar_url && !/(^|\/)img\/ai4\.png$|default/.test(group.avatar_url)) {
-        return `<img class="${cls}" src="${esc(group.avatar_url)}" alt="">`;
-    }
+    if (isCustomGroupAvatar(group)) return `<img class="${cls}" src="${esc(group.avatar_url)}" alt="">`;
     const imgs = (group?.members || []).map(m => c.characters.find(ch => ch.avatar === m)).filter(Boolean).slice(0, 2);
-    if (!imgs.length) return `<span class="${cls} nlui-avatar-empty"><i class="fa-solid fa-users"></i></span>`;
+    if (!imgs.length) {
+        const name = String(group?.name || '').trim();
+        return `<img class="${cls}" src="${letterUrl(globalThis.nluiName?.(name) || name)}" alt="">`;
+    }
     return `<span class="${cls} nlui-collage n${imgs.length}">${imgs.map(ch => `<img src="${thumb(ch.avatar)}" alt="">`).join('')}</span>`;
 }
 
@@ -343,7 +352,7 @@ export async function openChatsWindow() {
                 <span class="nlui-sel-count">${t('Выбрано: 0')}</span>
                 <button type="button" class="nlui-pill" data-sel="all">${t('Выбрать все')}</button>
                 <button type="button" class="nlui-pill" data-sel="cancel">${t('Отмена')}</button>
-                <button type="button" class="nlui-pill nlui-pill-danger" data-sel="delete" disabled><i class="fa-solid fa-skull"></i> ${t('Удалить')}</button>
+                <button type="button" class="nlui-pill nlui-pill-danger" data-sel="delete" title="${t('Удалить')}" disabled><i class="fa-solid fa-skull"></i><span> ${t('Удалить')}</span></button>
             </div>
         </div>`;
     document.body.append(w);

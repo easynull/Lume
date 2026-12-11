@@ -46,7 +46,6 @@ export const defaultSettings = {
     positionExtraImages: 'system',
     positionGalleryImages: 'system',
     positionLorebookImages: 'system',
-    injectionIndicatorEnabled: true,
     preprocessMaxDimension: 2048,
     preprocessConvertWebp: false,
     preprocessWebpQuality: 80,
@@ -198,7 +197,6 @@ export function applySettingsToUI() {
     $('#picture_prompt_position_extra_images').text(s.positionExtraImages === 'user' ? 'U' : 'S').toggleClass('pp-position-user', s.positionExtraImages === 'user');
     $('#picture_prompt_position_char_extra').text(s.positionGalleryImages === 'user' ? 'U' : 'S').toggleClass('pp-position-user', s.positionGalleryImages === 'user');
     $('#picture_prompt_position_lorebook').text(s.positionLorebookImages === 'user' ? 'U' : 'S').toggleClass('pp-position-user', s.positionLorebookImages === 'user');
-    $('#picture_prompt_injection_indicator').prop('checked', s.injectionIndicatorEnabled ?? true);
 
     // Refresh storage stats (fire-and-forget).
     getStorageStats().then(stats => {
@@ -299,10 +297,6 @@ export function registerSettingsListeners() {
     });
     $('#picture_prompt_quality_lorebook').on('change', function () {
         getSettings().qualityLorebookImages = String($(this).val());
-        getContext().saveSettingsDebounced();
-    });
-    $('#picture_prompt_injection_indicator').on('change', function () {
-        getSettings().injectionIndicatorEnabled = !!$(this).prop('checked');
         getContext().saveSettingsDebounced();
     });
 

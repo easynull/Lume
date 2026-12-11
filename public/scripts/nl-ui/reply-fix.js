@@ -91,6 +91,9 @@ export const setSmartContinue = (v) => localStorage.setItem(CONTINUE_KEY, v ? '1
 export const fixMarkdownOn = () => on(FIX_KEY);
 export const smartContinueOn = () => on(CONTINUE_KEY);
 
+const emptyRetried = new Set();
+const cutRetried = new Set();
+
 export function initReplyFix() {
     const { eventSource, event_types } = ctx();
     applyFormatRule();
@@ -129,6 +132,27 @@ export function initReplyFix() {
         if (!msg || msg.is_user || msg.is_system) return;
         let text = String(msg.mes ?? '');
         let changed = false;
+
+        // The model only thought and wrote nothing (or nothing new on Continue): ask once more to write the reply itself
+        const before = type === 'continue' && pendingContinue?.id === id ? pendingContinue.original : '';
+        const added = text.slice(before.length).trim();
+        const retryKey = `${c.chatId}:${id}:${msg.swipe_id ?? 0}`;
+        if (!added && String(msg.extra?.reasoning ?? '').trim() && !emptyRetried.has(retryKey) && ['normal', 'swipe', 'regenerate', 'continue', undefined].includes(type)) {
+            emptyRetried.add(retryKey);
+            pendingContinue = null;
+            toastr.info(t('Модель только подумала, а ответ не написала — дописываю'), '', { timeOut: 2500 });
+            setTimeout(() => c.generate('continue').catch?.((err) => console.warn('[nl-ui] empty reply retry', err)), 300);
+            return;
+        }
+        // The reply hit the length limit and stops mid-word or mid-sentence: continue it once
+        const end = text.trim().slice(-1);
+        if (added && end && !/[.!?…"»*)\]~—–-]/.test(end) && !cutRetried.has(retryKey)) {
+            cutRetried.add(retryKey);
+            pendingContinue = null;
+            toastr.info(t('Ответ оборвался — дописываю'), '', { timeOut: 2500 });
+            setTimeout(() => c.generate('continue').catch?.((err) => console.warn('[nl-ui] cut reply continue', err)), 300);
+            return;
+        }
 
         if (type === 'continue' && pendingContinue?.id === id && smartContinueOn()) {
             const orig = pendingContinue.original;

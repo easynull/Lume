@@ -78,12 +78,17 @@ function avatarSource() {
     return null;
 }
 
-/** Image → JPEG data URL, at most 768px on the long side. */
-function toDataUrl(src) {
+// Avatar quality for the model: original size, standard or smaller (fewer tokens)
+const IMG_Q_KEY = 'nlui_req_img_q';
+const IMG_SIZES = { orig: Infinity, std: 1024, small: 512 };
+const imgQuality = () => (localStorage.getItem(IMG_Q_KEY) in IMG_SIZES ? localStorage.getItem(IMG_Q_KEY) : 'std');
+
+/** Image → JPEG data URL, at most `max` px on the long side. */
+function toDataUrl(src, max = IMG_SIZES[imgQuality()]) {
     return new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => {
-            const k = Math.min(1, 768 / Math.max(img.naturalWidth, img.naturalHeight));
+            const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
             const cv = document.createElement('canvas');
             cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
             cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
@@ -197,7 +202,17 @@ async function openRequest() {
                         <input type="checkbox" class="nlui-switch" data-sys ${sysList.length ? '' : 'disabled'} ${sysList.length && localStorage.getItem(SYS_KEY) !== '0' ? 'checked' : ''}></label>
                     <label class="nlui-us-row ${canImg ? '' : 'ts-off'}"><span>${t('Аватарку')}<small class="nlui-us-sub">${esc(imgHint)}</small></span>
                         <input type="checkbox" class="nlui-switch" data-img ${canImg ? '' : 'disabled'}></label>
+                    <div class="nlui-us-row nlui-us-segrow ts-img-q ${canImg ? '' : 'ts-off'}"><span>${t('Качество аватарки')}<small class="nlui-us-sub">${t('Выше качество — точнее внешность, но больше токенов')}</small></span>
+                        <div class="nlui-seg">${[['orig', t('Исходное')], ['std', t('Стандартное')], ['small', t('Меньше')]].map(([v, l]) => `<button type="button" data-v="${v}" class="${imgQuality() === v ? 'on' : ''}" ${canImg ? '' : 'disabled'}>${l}</button>`).join('')}</div></div>
                 </div>
+                ${providers().filter(p => p.lockGroups).map(p => `<div class="nlui-tile ts-plocks" data-provider="${p.key}">
+                    <div class="nlui-field-title">${esc(p.label)}: ${t('не трогать')}</div>
+                    <small class="nlui-extra-hint">${t('Отмеченное нейросеть оставит как есть. Название категории — вся категория целиком')}</small>
+                    ${p.lockGroups().map(g => `<div class="ts-lock-group">
+                        <button type="button" class="ts-lock ts-lock-cat ${locks.has(`${p.key}:${g.id}`) ? 'on' : ''}" data-key="${esc(`${p.key}:${g.id}`)}"><i class="fa-solid fa-lock"></i> ${esc(g.label)}</button>
+                        ${g.items.length > 1 ? g.items.map(it => `<button type="button" class="ts-lock ${locks.has(`${p.key}:${it.id}`) ? 'on' : ''}" data-key="${esc(`${p.key}:${it.id}`)}"><i class="fa-solid fa-lock"></i> ${esc(it.label)}</button>`).join('') : ''}
+                    </div>`).join('')}
+                </div>`).join('')}
             </div><div class="ts-step2" hidden></div></div>
             <div class="nlui-modal-foot">
                 <button type="button" class="nlui-pill ts-s1" data-act="close">${t('Отмена')}</button>
@@ -227,12 +242,25 @@ async function openRequest() {
     w.querySelector('.ts-mode').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b && !b.disabled) setMode(b.dataset.mode); });
 
     w.querySelector('[data-sys]').addEventListener('change', (e) => localStorage.setItem(SYS_KEY, e.target.checked ? '1' : '0'));
-    w.querySelector('.ts-locks').addEventListener('click', (e) => {
+    w.querySelector('.ts-img-q .nlui-seg').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-v]');
+        if (!b || b.disabled) return;
+        localStorage.setItem(IMG_Q_KEY, b.dataset.v);
+        b.parentElement.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x === b));
+    });
+    // A whole category locked: its parameters show as locked too
+    const syncCats = () => w.querySelectorAll('.ts-lock-group').forEach((g) => {
+        const cat = g.querySelector('.ts-lock-cat')?.classList.contains('on');
+        g.querySelectorAll('.ts-lock:not(.ts-lock-cat)').forEach(b => b.classList.toggle('ts-implied', !!cat));
+    });
+    syncCats();
+    w.querySelector('.ts-step1').addEventListener('click', (e) => {
         const b = e.target.closest('.ts-lock');
         if (!b) return;
         b.classList.toggle('on');
         b.classList.contains('on') ? locks.add(b.dataset.key) : locks.delete(b.dataset.key);
         localStorage.setItem(LOCKS_KEY, JSON.stringify([...locks]));
+        syncCats();
     });
 
     const moodsEl = w.querySelector('.ts-greet-moods');
@@ -411,6 +439,8 @@ function responseBudget(mode, { count, native }) {
 
 async function fillFromRequest(request, image, { mode = 'new', locks = new Set(), moods = [''], native = false, sys = [], refine = null } = {}) {
     const P = providers();
+    // Each provider gets its own locked parts ("traits:joy" → "joy")
+    for (const p of P) p.setLocks?.(new Set([...locks].filter(k => k.startsWith(`${p.key}:`)).map(k => k.slice(p.key.length + 1))));
     const keys = allFields().map(f => f.key);
     const open = (key) => !locks.has(key) && keys.includes(key);
     const count = Math.max(1, moods.length);

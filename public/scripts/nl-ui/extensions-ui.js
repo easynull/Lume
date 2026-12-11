@@ -180,7 +180,13 @@ export function initExtensionsUi() {
         x.addEventListener('click', () => document.getElementById('nlui-backdrop')?.click());
         head.append(x);
     }
-    const set = (sel, text) => { const s = head?.querySelector(`${sel} span`); if (s) s.textContent = text; };
+    const set = (sel, text) => {
+        const s = head?.querySelector(`${sel} span`);
+        if (s) s.textContent = text;
+        // Tooltip: on small screens the button shows only its icon
+        const btn = head?.querySelector(sel);
+        if (btn) { btn.removeAttribute('data-i18n'); btn.title = text; }
+    };
     // Extension update notifications are disabled and hidden
     const es = SillyTavern.getContext().extensionSettings;
     if (es.notifyUpdates) { es.notifyUpdates = false; $('#extensions_notify_updates').prop('checked', false); SillyTavern.getContext().saveSettingsDebounced(); }

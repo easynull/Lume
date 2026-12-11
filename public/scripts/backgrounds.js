@@ -8,7 +8,7 @@ import { debounce_timeout } from './constants.js';
 import { t } from './i18n.js';
 import { callGenericPopup, Popup, POPUP_TYPE } from './popup.js';
 import { groups, selected_group } from './group-chats.js';
-import { humanizedDateTime } from './RossAscends-mods.js';
+import { humanizedDateTime, isMobile } from './RossAscends-mods.js';
 import { deleteMediaFromServer } from './chats.js';
 
 const BG_METADATA_KEY = 'custom_background';
@@ -105,6 +105,24 @@ let lazyLoadObserver = null;
  */
 let cachedSystemBackgrounds = [];
 
+// Lume: phone backgrounds and a phone's own choice. Files uploaded from a phone go to backgrounds/_phone
+// (named "_phone/<file>" here), which the PC never lists; a phone lists both. A phone keeps its choice in this browser,
+// so the PC and the phone each show their own background; until a phone picks one it shows the PC's.
+const PHONE_PREFIX = '_phone/';
+const PHONE_CHOICE_KEY = 'nlui_phone_bg';
+export const isPhoneDevice = () => isMobile();
+export const isPhoneBackground = (bg) => String(bg || '').startsWith(PHONE_PREFIX);
+const phoneFile = (bg) => String(bg).slice(PHONE_PREFIX.length);
+function phoneChoice() {
+    if (!isPhoneDevice()) return null;
+    try { return JSON.parse(localStorage.getItem(PHONE_CHOICE_KEY) || 'null'); } catch { return null; }
+}
+/** The background this device shows outside locked chats: a phone's own choice, otherwise the shared one. */
+export function activeBackground() {
+    const own = phoneChoice();
+    return own?.name && own?.url ? own : { name: background_settings.name, url: background_settings.url };
+}
+
 export let background_settings = {
     name: '__transparent.png',
     url: generateUrlParameter('__transparent.png', false),
@@ -180,11 +198,12 @@ function createThumbnailElement(imageData) {
     thumbnail.append(clipper);
 
     const url = generateUrlParameter(bg, isCustom);
-    const title = isCustom ? bg.split('/').pop() : bg;
+    const title = isCustom || isPhoneBackground(bg) ? bg.split('/').pop() : bg;
     const friendlyTitle = String(title || '').slice(0, title.lastIndexOf('.'));
 
     thumbnail.attr('title', title);
     thumbnail.attr('bgfile', bg);
+    thumbnail.toggleClass('nlui-phone-bg', !isCustom && isPhoneBackground(bg));
     thumbnail.attr('custom', String(isCustom));
     thumbnail.attr('animated', String(isAnimated));
     thumbnail.data('url', url);
@@ -234,7 +253,7 @@ export function loadBackgroundSettings(settings) {
     background_settings.animation = backgroundSettings.animation;
     applyThumbnailColumns(background_settings.thumbnailColumns);
 
-    setBackground(backgroundSettings.name, backgroundSettings.url);
+    setBackground(backgroundSettings.name, backgroundSettings.url, { shared: true });
     setFittingClass(backgroundSettings.fitting);
     $('#background_fitting').val(backgroundSettings.fitting);
     $('#background_thumbnails_animation').prop('checked', background_settings.animation);
@@ -263,7 +282,7 @@ async function forceSetBackground(backgroundInfo) {
 async function onChatChanged() {
     const lockedUrl = chat_metadata[BG_METADATA_KEY];
 
-    $('#bg1').css('background-image', lockedUrl || background_settings.url);
+    $('#bg1').css('background-image', lockedUrl || activeBackground().url);
 
     renderChatBackgrounds();
     highlightLockedBackground();
@@ -323,7 +342,7 @@ function onLockBackgroundClick(event = null) {
     }
 
     // Take the global background's URL and save it to the chat's metadata.
-    const urlToLock = event ? $(event.target).closest('.bg_example').data('url') : background_settings.url;
+    const urlToLock = event ? $(event.target).closest('.bg_example').data('url') : activeBackground().url;
     saveBackgroundMetadata(urlToLock);
     $('#bg1').css('background-image', urlToLock);
 
@@ -341,7 +360,7 @@ function onUnlockBackgroundClick(_event = null) {
     removeBackgroundMetadata();
 
     // Revert the view to the current global background.
-    $('#bg1').css('background-image', background_settings.url);
+    $('#bg1').css('background-image', activeBackground().url);
 
     // Update UI states to reflect the removal of the lock.
     highlightLockedBackground();
@@ -480,7 +499,7 @@ async function getNewBackgroundName(referenceElement) {
     }
 
     const fileExtension = oldBg.split('.').pop();
-    const fileNameBase = isCustom ? oldBg.split('/').pop() : oldBg;
+    const fileNameBase = isCustom || isPhoneBackground(oldBg) ? oldBg.split('/').pop() : oldBg;
     const oldBgExtensionless = fileNameBase.replace(`.${fileExtension}`, '');
     const newBgExtensionless = await Popup.show.input(t`Enter new background name:`, null, oldBgExtensionless);
 
@@ -508,14 +527,19 @@ async function onRenameBackgroundClick(e) {
         return;
     }
 
-    const data = { old_bg: bgNames.oldBg, new_bg: bgNames.newBg };
-    const response = await fetch('/api/backgrounds/rename', {
+    const phone = isPhoneBackground(bgNames.oldBg);
+    const data = phone ? { old_bg: phoneFile(bgNames.oldBg), new_bg: bgNames.newBg } : { old_bg: bgNames.oldBg, new_bg: bgNames.newBg };
+    const response = await fetch(phone ? '/api/backgrounds/phone/rename' : '/api/backgrounds/rename', {
         method: 'POST',
         headers: getRequestHeaders(),
         body: JSON.stringify(data),
         cache: 'no-cache',
     });
 
+    if (response.ok && phone) {
+        bgNames.newBg = PHONE_PREFIX + bgNames.newBg;
+        if (phoneChoice()?.name === bgNames.oldBg) setBackground(bgNames.newBg, generateUrlParameter(bgNames.newBg, false), { shared: false });
+    }
     if (response.ok) {
         await getBackgrounds();
         highlightNewBackground(bgNames.newBg);
@@ -563,7 +587,7 @@ async function onDeleteBackgroundClick(e) {
             list.splice(index, 1);
         }
 
-        if (bg === background_settings.name || url === chat_metadata[BG_METADATA_KEY]) {
+        if (bg === activeBackground().name || url === chat_metadata[BG_METADATA_KEY]) {
             const siblingSelector = '.bg_example';
             const nextBg = bgToDelete.next(siblingSelector);
             const prevBg = bgToDelete.prev(siblingSelector);
@@ -714,6 +738,11 @@ export async function getBackgrounds() {
     if (response.ok) {
         const { images, config } = await response.json();
         Object.assign(THUMBNAIL_CONFIG, config);
+        if (isPhoneDevice()) {
+            const phone = await fetch('/api/backgrounds/phone/all', { method: 'POST', headers: getRequestHeaders(), body: '{}' })
+                .then(r => (r.ok ? r.json() : { images: [] })).catch(() => ({ images: [] }));
+            images.push(...(phone.images || []));
+        }
         cachedSystemBackgrounds = images;
         const existingFiles = new Set(images.map(x => x.filename));
         for (const selectedFile of selectedSystemBackgroundFiles) {
@@ -1421,6 +1450,7 @@ function isAnimatedBackgroundExtension(fileName) {
  * @returns {Promise<string>} CSS URL of the background
  */
 async function resolveImageUrl(bg, isCustom, isAnimated = null) {
+    if (!isCustom && isPhoneBackground(bg)) return `url("${getBackgroundPath(bg)}")`;
     // If isAnimated is not provided (null), fall back to extension-based heuristic
     let animated = isAnimated;
     if (animated === null) {
@@ -1436,17 +1466,31 @@ async function resolveImageUrl(bg, isCustom, isAnimated = null) {
     return `url("${thumbnailUrl}")`;
 }
 
-async function setBackground(bg, url) {
+/**
+ * Sets the global background. Lume: on a phone the choice stays in this browser unless shared is set.
+ * @param {string} bg Background file
+ * @param {string} url CSS url
+ * @param {{shared?: boolean}} [options] shared: write ST's shared setting (loading settings, or the PC)
+ */
+export async function setBackground(bg, url, { shared = !isPhoneDevice() } = {}) {
+    if (shared) {
+        background_settings.name = bg;
+        background_settings.url = url;
+        saveSettingsDebounced();
+    } else {
+        localStorage.setItem(PHONE_CHOICE_KEY, JSON.stringify({ name: bg, url }));
+    }
     // Only change the visual background if one is not locked for the current chat.
     if (!isChatBackgroundLocked()) {
-        $('#bg1').css('background-image', url);
+        $('#bg1').css('background-image', activeBackground().url);
     }
-    background_settings.name = bg;
-    background_settings.url = url;
-    saveSettingsDebounced();
 }
 
 async function delBackground(bg) {
+    if (isPhoneBackground(bg)) {
+        await fetch('/api/backgrounds/phone/delete', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ bg: phoneFile(bg) }) });
+        return;
+    }
     await fetch('/api/backgrounds/delete', {
         method: 'POST',
         headers: getRequestHeaders(),
@@ -1551,7 +1595,7 @@ async function uploadBackground(formData) {
             return;
         }
 
-        const response = await fetch('/api/backgrounds/upload', {
+        const response = await fetch(isPhoneDevice() ? '/api/backgrounds/phone/upload' : '/api/backgrounds/upload', {
             method: 'POST',
             headers: getRequestHeaders({ omitContentType: true }),
             body: formData,
@@ -1641,7 +1685,7 @@ function highlightSelectedBackground() {
     $('.bg_example.selected-background').removeClass('selected-background');
 
     // The "selected" highlight should always reflect the global background setting.
-    const activeUrl = background_settings.url;
+    const activeUrl = activeBackground().url;
 
     if (activeUrl) {
         // Find the thumbnail whose data-url attribute matches the active URL

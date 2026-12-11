@@ -1,6 +1,6 @@
 // Background editor: effects are rendered once on a canvas and saved as a finished JPG
 // into the ST backgrounds folder. The browser then just uses the cached image; effects are never recomputed.
-import { background_settings, getBackgroundPath, getBackgrounds } from '../backgrounds.js';
+import { activeBackground, getBackgroundPath, getBackgrounds, isPhoneBackground, isPhoneDevice, setBackground } from '../backgrounds.js';
 
 import { t } from './i18n.js';
 import { fill } from './range-fill.js';
@@ -38,9 +38,9 @@ const PRESETS = {
 const readStore = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; } };
 const writeStore = (s) => localStorage.setItem(STORE_KEY, JSON.stringify(s));
 
-/** File name of the current ST background (ignoring chat locks). */
+/** File name of the background this device shows (ignoring chat locks; a phone may have its own). */
 export function currentBackgroundFile() {
-    return background_settings?.name || '';
+    return activeBackground().name || '';
 }
 
 function loadImage(url) {
@@ -240,11 +240,12 @@ async function saveFx(img, sourceFile, params) {
     const blob = await new Promise(r => out.toBlob(r, 'image/jpeg', 0.9));
     if (!blob) throw new Error(t('canvas.toBlob вернул пусто'));
 
-    const base = sourceFile.replace(/\.[^.]+$/, '').replace(/_fx\d*$/, '');
+    const base = sourceFile.split('/').pop().replace(/\.[^.]+$/, '').replace(/_fx\d*$/, '');
     const name = `${base}_fx${Date.now().toString(36)}.jpg`;
     const form = new FormData();
     form.append('avatar', new File([blob], name, { type: 'image/jpeg' }));
-    const res = await fetch('/api/backgrounds/upload', { method: 'POST', headers: ctx().getRequestHeaders({ omitContentType: true }), body: form, cache: 'no-cache' });
+    // A phone keeps its finished backgrounds in its own folder (the PC does not list them)
+    const res = await fetch(isPhoneDevice() ? '/api/backgrounds/phone/upload' : '/api/backgrounds/upload', { method: 'POST', headers: ctx().getRequestHeaders({ omitContentType: true }), body: form, cache: 'no-cache' });
     if (!res.ok) throw new Error(await res.text());
     const savedName = await res.text();
 
@@ -259,7 +260,8 @@ async function saveFx(img, sourceFile, params) {
     // Remove previous effect versions of this background so they don't pile up
     for (const f of old) {
         if (f === savedName) continue;
-        await fetch('/api/backgrounds/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ bg: f }) }).catch(() => { });
+        const phone = isPhoneBackground(f);
+        await fetch(phone ? '/api/backgrounds/phone/delete' : '/api/backgrounds/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ bg: phone ? f.split('/').pop() : f }) }).catch(() => { });
         delete store[f];
     }
     writeStore(store);
@@ -267,12 +269,9 @@ async function saveFx(img, sourceFile, params) {
     toastr.success(t('Фон сохранён с эффектами'));
 }
 
+/** Shows the background and remembers it (on a phone only for that phone). */
 function applyBackground(file) {
-    const url = `url("${getBackgroundPath(file)}")`;
-    $('#bg1').css('background-image', url);
-    background_settings.name = file;
-    background_settings.url = url;
-    ctx().saveSettingsDebounced();
+    setBackground(file, `url("${getBackgroundPath(file)}")`);
 }
 
 /** "Effects" buttons on each thumbnail and in the backgrounds panel header. */

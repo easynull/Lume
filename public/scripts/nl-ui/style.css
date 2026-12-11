@@ -550,6 +550,15 @@ body.nlui-at-home #send_form { visibility: hidden !important; }
     .nlui-card-avatar { width: 72px !important; height: 72px !important; }
     body.nlui #nlui-header { top: 6px; }
 }
+/* Phone: the pinned card's buttons stand in a column on the right, top to bottom, so the name and description keep the width */
+@media (max-width: 600px) {
+    .nlui-pinned .nlui-pin-card { flex-wrap: nowrap; align-items: center; }
+    .nlui-pinned .nlui-pin-card .nlui-card-actions { flex-direction: column; flex-wrap: nowrap; justify-content: center; gap: 6px; width: auto; }
+    .nlui-pinned .nlui-pin-card .nlui-ca-group { flex-direction: column; border-radius: 999px; }
+    .nlui-pinned .nlui-pin-desc { -webkit-line-clamp: 3; }
+}
+/* "Ext. Media" lives in the editor's More menu */
+body.nlui #character_open_media_overrides { display: none !important; }
 
 /* ================= Chats window ================= */
 #nlui-chats {
@@ -759,7 +768,6 @@ html body.nlui .nlui-overlay-panel.nlui-overlay-panel { inset: calc(var(--nlui-h
     background: linear-gradient(to top, rgba(34, 35, 43, 1) 70%, rgba(34, 35, 43, 0));
     border-radius: 0 0 28px 28px;
 }
-.nlui-edit-state { flex: 1; font-size: 12.5px; color: #e8b86b; }
 .nlui-edit-bar.dirty [data-act="save"] { box-shadow: 0 0 0 3px color-mix(in srgb, var(--nlui-accent2) 25%, transparent); }
 .nlui-edit-bar { align-self: stretch; width: auto; box-sizing: border-box; }
 body.nlui #rm_group_chats_block .group_member .avatar,
@@ -959,7 +967,7 @@ body.nlui #creator_notes_textarea { width: 100%; background: rgba(0, 0, 0, .22) 
 .nlui-pin-card:hover { transform: translateY(-2px) !important; border-color: color-mix(in srgb, var(--nlui-accent) 45%, transparent) !important; background: #2f3040 !important; }
 .nlui-pin-card .nlui-card-actions { width: auto; margin: 0; padding: 0; flex: none; }
 .nlui-groups-grid { margin-bottom: 0; }
-.nlui-chars-grid { margin-bottom: 18px; }
+.nlui-groups-title { margin-top: 18px; } /* one gap between sections, also when a section between them is hidden */
 
 /* Unsaved changes: Reset / Save follow the scroll as a floating capsule */
 body.nlui .nlui-edit-bar.dirty {
@@ -1254,7 +1262,7 @@ body.nlui #avatar_div > #avatar_controls { flex: 0 1 auto !important; width: aut
 body.nlui #avatar_controls .form_create_bottom_buttons_block { flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-content: center; }
 body.nlui #avatar_controls .menu_button { margin: 0 !important; }
 body.nlui #avatar_controls label[for="char-management-dropdown"] { display: none !important; }
-body.nlui #nlui_char_more { order: 98; }
+body.nlui #nlui_char_more { order: 100; } /* last, after Delete */
 .nlui-head-tile { flex-wrap: wrap; row-gap: 10px; }
 .nlui-head-tile > .nlui-head-name { flex: 1 1 auto; min-width: 80px; }
 body.nlui .nlui-head-tile > .nlui-head-btns { flex: 0 1 auto !important; margin-left: auto; width: auto !important; justify-content: flex-end !important; gap: 6px !important; }
@@ -1643,6 +1651,10 @@ body.nlui #create_button_label { display: none !important; }
 /* Content scrolls under the floating header (chat like home), so the header's own rounded shadow falls on it and nothing is cut with a hard edge */
 body.nlui-in-chat #sheld { top: 0 !important; height: 100dvh !important; max-height: 100dvh !important; }
 body.nlui-in-chat #chat { padding-top: calc(var(--nlui-header) + 18px) !important; scroll-padding-top: calc(var(--nlui-header) + 18px); }
+/* The same at the bottom: messages scroll on under the floating message bar instead of being cut at its line.
+   The bar lies over the chat; the chat keeps room for it (--nlui-form-h, measured in index.js) */
+body.nlui-in-chat #chat { max-height: none !important; padding-bottom: calc(var(--nlui-form-h, 72px) + 8px) !important; scroll-padding-bottom: calc(var(--nlui-form-h, 72px) + 8px); }
+body.nlui-in-chat #form_sheld { position: absolute !important; left: 0; right: 0; bottom: 0; z-index: 31; }
 body.nlui #nlui-header { box-shadow: 0 10px 28px rgba(0, 0, 0, .55) !important; }
 
 /* The chat has no own backdrop: messages sit directly on the page background */
@@ -1808,3 +1820,83 @@ body.nlui input[type="range"]:hover::-webkit-slider-thumb, body.nlui input[type=
 body.nlui input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
 body.nlui input[type="range"]:focus-visible { outline: none !important; }
 body.nlui input[type="range"]:disabled { opacity: .4; cursor: default; }
+
+/* Phone backgrounds (only listed on a phone): a phone mark on the thumbnail */
+.bg_example.nlui-phone-bg .thumbnail-clipper::after {
+    content: '\f3cd'; font-family: 'Font Awesome 6 Free'; font-weight: 900;
+    position: absolute; top: 6px; left: 6px; z-index: 2;
+    width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+    border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 11px;
+}
+
+/* "Show model reasoning" off in Interface settings: the reasoning block under the name is not shown */
+body.nlui.nlui-no-reasoning #chat .mes_reasoning_details { display: none !important; }
+/* No API / model icon next to the message time */
+body.nlui #chat .mes .timestamp-icon { display: none !important; }
+/* Message actions open as a list from "⋯" (index.js): ST's own row of icons is never shown */
+body.nlui #chat .mes .extraMesButtons { display: none !important; }
+/* Request: locks of an extension's parameters, one row per category */
+#ts-request .ts-lock-group { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#ts-request .ts-lock-cat { font-weight: 600; }
+#ts-request .ts-lock.ts-implied { color: #fff; border-color: transparent; background: color-mix(in srgb, var(--nlui-accent) 45%, transparent); }
+#ts-request .ts-lock.ts-implied i { opacity: 1; }
+#ts-request .ts-img-q.ts-off { opacity: .45; }
+/* Extensions header on phones and small screens: Manage / Install as icons only, so the header fits */
+@media (max-width: 600px) {
+    body.nlui .nlui-ext-head :is(#extensions_details, #third_party_extension_button) > span { display: none !important; }
+    body.nlui .nlui-ext-head :is(#extensions_details, #third_party_extension_button) { width: 40px; height: 40px; padding: 0 !important; justify-content: center; border-radius: 50%; flex: none; }
+    body.nlui .nlui-ext-head h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* Expanded editor: the title is in the header now */
+body.nlui dialog.popup.nlui-max-dlg .popup-content { padding-top: 0; }
+/* Rows of buttons kept to the right: buttons that do not fit go to the next line from the left.
+   An invisible spacer at the start of the first line takes its free space, later lines start at the left edge */
+body.nlui :is(.nlui-modal-foot, .nlui-head-btns, #avatar_controls .form_create_bottom_buttons_block, dialog.popup.nlui-install-dlg .popup-controls, .nlui-bg-picker .bg-header-row-1) {
+    flex-wrap: wrap !important; justify-content: flex-start !important;
+}
+body.nlui :is(.nlui-modal-foot, .nlui-head-btns, #avatar_controls .form_create_bottom_buttons_block, dialog.popup.nlui-install-dlg .popup-controls, .nlui-bg-picker .bg-header-row-1)::before {
+    content: ''; flex: 1 1 0; min-width: 0; order: -1; margin-right: -8px;
+}
+/* Chats window on small screens: Delete in the selection bar is an icon, so it stays inside the bar */
+@media (max-width: 600px) {
+    .nlui-chats-selbar [data-sel="delete"] > span { display: none; }
+    .nlui-chats-selbar .nlui-pill { white-space: nowrap; flex: none; }
+    .nlui-chats-selbar .nlui-sel-count { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nlui-chats-selbar [data-sel="delete"] { width: 38px; height: 38px; padding: 0 !important; justify-content: center; border-radius: 50%; flex: none; }
+}
+/* Generation preset row: the buttons stay right of the list; when they do not fit, they go to the next line from the left.
+   An invisible spacer between the list and the buttons takes the free space of the first line */
+body.nlui .nlui-preset-block .flexNoGap:has(#settings_preset_openai) { flex-wrap: wrap; }
+body.nlui .nlui-preset-block .flexNoGap:has(#settings_preset_openai) > #nlui-preset-pills { margin-left: 0; order: 2; flex-wrap: wrap; }
+body.nlui .nlui-preset-block .flexNoGap:has(#settings_preset_openai)::after { content: ''; order: 1; flex: 1 1 0; min-width: 0; margin-left: -10px; }
+/* ================= Group editor: members tile ================= */
+.nlui-gm-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.nlui-gm { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 8px; border-radius: 16px; background: rgba(0, 0, 0, .18); border: 1px solid var(--nlui-line); touch-action: pan-y; user-select: none; transition: background .12s, border-color .12s, opacity .12s; }
+.nlui-gm.member { cursor: grab; }
+.nlui-gm.member:hover { background: rgba(255, 255, 255, .05); }
+.nlui-gm-av { width: 48px; height: 48px; flex: none; border-radius: var(--nlui-av-radius); object-fit: cover; cursor: pointer; }
+.nlui-gm-av:hover { outline: 2px solid color-mix(in srgb, var(--nlui-accent) 60%, transparent); outline-offset: 2px; }
+.nlui-gm-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nlui-gm-name span { font-weight: 600; color: var(--nlui-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nlui-gm-name small { font-size: 12px; color: var(--nlui-muted); }
+.nlui-gm-btn { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--nlui-line); background: var(--nlui-hover, rgba(255,255,255,.06)); color: var(--nlui-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background .12s, color .12s, box-shadow .12s, transform .08s; }
+.nlui-gm-btn:hover { color: var(--nlui-text); background: rgba(255, 255, 255, .1); }
+.nlui-gm-btn:active { transform: scale(.92); }
+.nlui-gm-btn[data-act="remove"]:hover { background: rgba(244, 63, 94, .2); color: #fb7185; border-color: rgba(244, 63, 94, .45); }
+/* Mute is a toggle: pressed in while the member is muted */
+.nlui-gm-mute.on { color: #fff; border-color: transparent; background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .35); }
+.nlui-gm-add:hover { color: #fff; border-color: transparent; background: linear-gradient(135deg, var(--nlui-accent), var(--nlui-accent2)); }
+.nlui-gm.muted .nlui-gm-av, .nlui-gm.muted .nlui-gm-name span { opacity: .5; }
+.nlui-gm.cand .nlui-gm-av { width: 40px; height: 40px; }
+.nlui-gm.cand { padding: 6px 8px; }
+.nlui-gm.dragging { position: relative; z-index: 5; cursor: grabbing; background: #2f3040; border-color: color-mix(in srgb, var(--nlui-accent) 55%, transparent); box-shadow: 0 10px 24px rgba(0, 0, 0, .45); transition: none; }
+.nlui-gm-sorting .nlui-gm:not(.dragging) { transition: none; }
+.nlui-gm.drop-before { box-shadow: 0 -3px 0 0 var(--nlui-accent); }
+.nlui-gm-list.drop-end > .nlui-gm:not(.dragging):last-child { box-shadow: 0 3px 0 0 var(--nlui-accent); }
+.nlui-gm-sub { margin-top: 14px; font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--nlui-muted); }
+.nlui-gm-search { margin-top: 8px; }
+.nlui-gm-empty { padding: 12px; text-align: center; color: var(--nlui-muted); font-size: 13px; border: 1px dashed var(--nlui-line); border-radius: 14px; }
+/* New group: created with Create on the bottom bar, like a new character */
+body.nlui #rm_group_submit { display: none !important; }
+/* Groups have no "restore collage": without a picture of its own a group shows its members (home.js groupCollage) */
+body.nlui #rm_group_restore_avatar { display: none !important; }

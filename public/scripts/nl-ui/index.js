@@ -1,6 +1,6 @@
 import { getPermanentAssistantAvatar } from '../welcome-screen.js';
 // Lume: header, minimal composer, "+" menu, image drag & drop and paste.
-import { buildHome, renderHome, openChatsWindow } from './home.js';
+import { buildHome, renderHome, openChatsWindow, groupCollage } from './home.js';
 import { initBgEditorUi } from './bg-editor.js';
 import { initEditorActions } from './editor-actions.js';
 import { initUserSettings } from './user-settings.js';
@@ -81,8 +81,7 @@ function headerItems() {
     const items = [
         { icon: 'fa-address-card', label: ctx().groupId ? t('Участники группы') : t('Персонаж'), run: () => openDrawer('rightNavHolder') },
         ...(ctx().groupId ? [
-            { icon: 'fa-image', label: t('Своя аватарка группы'), run: () => editGroupAvatar(false) },
-            ...(hasCustomGroupAvatar(currentGroup()) ? [{ icon: 'fa-images', label: t('Вернуть коллаж'), run: () => editGroupAvatar(true) }] : []),
+            { icon: 'fa-image', label: t('Своя аватарка группы'), run: () => editGroupAvatar() },
         ] : []),
         { icon: 'fa-user', label: t('Текущая персона'), run: () => openPersonaPicker({ mode: 'current' }) },
         { icon: 'fa-comment-medical', label: t('Новый чат'), run: click('#option_start_new_chat') },
@@ -97,32 +96,14 @@ function headerItems() {
     return items;
 }
 
-const hasCustomGroupAvatar = (g) => !!g?.avatar_url && !/(^|\/)img\/ai4\.png$|default/.test(g.avatar_url);
 const currentGroup = () => { const c = ctx(); return c.groupId ? c.groups.find(g => g.id === c.groupId) : null; };
 
-/** Upload/reset a group avatar with ST's native tools (needs the group editor open). */
-function editGroupAvatar(restore) {
+/** Upload a group avatar with ST's native tool (needs the group editor open). */
+function editGroupAvatar() {
     if (!$('#right-nav-panel').hasClass('openDrawer')) openDrawer('rightNavHolder');
-    setTimeout(() => {
-        if (restore) $('#rm_group_restore_avatar').trigger('click');
-        else document.getElementById('group_avatar_button')?.click();
-    }, 350);
+    setTimeout(() => document.getElementById('group_avatar_button')?.click(), 350);
 }
 
-/** Group avatar: a custom image or a circle of the first two members. */
-function groupAvatarHtml(group) {
-    const c = ctx();
-    if (hasCustomGroupAvatar(group)) {
-        return `<img class="nlui-avatar" src="${group.avatar_url}" alt="">`;
-    }
-    const thumbs = (group?.members || [])
-        .map(m => c.characters.find(ch => ch.avatar === m))
-        .filter(ch => ch && ch.avatar !== 'none')
-        .slice(0, 2)
-        .map(ch => getThumbnailUrl('avatar', ch.avatar));
-    if (!thumbs.length) return '<span class="nlui-avatar nlui-avatar-empty"><i class="fa-solid fa-users"></i></span>';
-    return `<span class="nlui-avatar nlui-collage n${thumbs.length}">${thumbs.map(tx => `<img src="${tx}" alt="">`).join('')}</span>`;
-}
 
 function openDrawer(id) {
     const toggle = $(`#${id} .drawer-toggle`).first();
@@ -166,9 +147,46 @@ function openMenu(anchor, items, placement) {
         menuEl.style.top = `${Math.max(8, r.top - m.height - 10)}px`;
     } else {
         menuEl.style.left = `${Math.max(8, r.right - m.width)}px`;
-        menuEl.style.top = `${r.bottom + 8}px`;
+        // Not enough room below: open upwards
+        menuEl.style.top = `${r.bottom + 8 + m.height > innerHeight - 8 ? Math.max(8, r.top - m.height - 8) : r.bottom + 8}px`;
     }
+    // Always inside the screen
+    menuEl.style.left = `${Math.min(parseFloat(menuEl.style.left), Math.max(8, innerWidth - m.width - 8))}px`;
 }
+// ---------- "⋯" on a message: a list of actions instead of ST's row of bare icons ----------
+// Items are ST's own buttons (and those extensions add), so their handlers do the work; hidden ones are left out.
+const MES_ACTIONS = {
+    mes_translate: t('Перевести'),
+    sd_message_gen: t('Сгенерировать картинку'),
+    mes_narrate: t('Озвучить'),
+    mes_prompt: t('Промпт этого ответа'),
+    mes_hide: t('Исключить из промпта'),
+    mes_unhide: t('Вернуть в промпт'),
+    mes_media_gallery: t('Медиа галереей'),
+    mes_media_list: t('Медиа списком'),
+    mes_embed: t('Прикрепить файл'),
+    mes_swipe_picker: t('История вариантов'),
+    mes_create_bookmark: t('Создать сохранение'),
+    mes_create_branch: t('Создать ветку'),
+    mes_copy: t('Копировать'),
+};
+document.addEventListener('click', (e) => {
+    const hint = e.target.closest?.('.extraMesButtonsHint');
+    if (!hint) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const mes = hint.closest('.mes');
+    hint.id ||= `nlui-mesact-${mes?.getAttribute('mesid') ?? Date.now()}`;
+    const buttons = [...(hint.parentElement?.querySelectorAll(':scope > .extraMesButtons > .mes_button') || [])]
+        .filter(b => getComputedStyle(b).display !== 'none');
+    const items = buttons.map((b) => {
+        const known = Object.keys(MES_ACTIONS).find(k => b.classList.contains(k));
+        const icon = [...b.classList].filter(c => c.startsWith('fa-') && !['fa-solid', 'fa-regular', 'fa-fw'].includes(c)).join(' ');
+        return { icon, label: known ? MES_ACTIONS[known] : (b.title || b.dataset.tooltip || '').trim(), run: () => $(b).trigger('pointerup').trigger('click') }; // some ST buttons listen to pointerup (copy, prompt)
+    }).filter(it => it.label);
+    if (items.length) openMenu(hint, items, 'down');
+}, true);
+
 document.addEventListener('click', (e) => {
     if (menuEl && !menuEl.contains(e.target) && !e.target.closest('.nlui-btn')) closeMenu();
 });
@@ -179,6 +197,8 @@ const CHAR_MORE = [
     { icon: 'fa-thumbtack', label: () => (SillyTavern.getContext().characters[SillyTavern.getContext().characterId]?.avatar === getPermanentAssistantAvatar() ? t('Убрать из персонажей по умолчанию') : t('Сделать персонажем по умолчанию')), opt: 'set_as_assistant' },
     { icon: 'fa-user-tag', label: t('Сделать из персонажа персону'), opt: 'convert_to_persona' },
     { icon: 'fa-file-import', label: t('Заменить карточку из файла'), opt: 'replace_update' },
+    // ST's "Ext. Media" button (hidden next to the description) opens its own window
+    { icon: 'fa-link', label: t('Внешние медиа'), click: '#character_open_media_overrides' },
 ];
 function buildCharMore() {
     const row = document.querySelector('#avatar_controls .form_create_bottom_buttons_block');
@@ -193,6 +213,7 @@ function buildCharMore() {
         openMenu(b, CHAR_MORE.map(it => ({
             icon: it.icon, label: typeof it.label === 'function' ? it.label() : it.label,
             run: () => {
+                if (it.click) { $(it.click).trigger('click'); return; }
                 const sel = document.getElementById('char-management-dropdown');
                 const opt = document.getElementById(it.opt);
                 if (!sel || !opt) return;
@@ -332,7 +353,7 @@ function updateHeader() {
     if (c.groupId) {
         const g = currentGroup();
         name = g?.name || name;
-        html = groupAvatarHtml(g);
+        html = groupCollage(g, 'nlui-avatar');
     } else if (c.characterId !== undefined && c.characters[c.characterId]) {
         const ch = c.characters[c.characterId];
         name = ch.name;
@@ -436,13 +457,37 @@ function openAvatarViewer(src, name) {
     }, { passive: false });
     img.addEventListener('click', (e) => { e.stopPropagation(); if (scale === 1) { scale = 2.2; apply(); } });
     img.addEventListener('dblclick', (e) => { e.stopPropagation(); reset(); });
+    // Drag with one pointer; on a touch screen, pinch with two fingers to zoom, double tap to reset
+    const pts = new Map();
+    let pinch = null, lastTap = 0;
+    const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
     img.addEventListener('pointerdown', (e) => {
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        img.setPointerCapture(e.pointerId);
+        if (pts.size === 2) { pinch = { d: gap(), scale }; drag = null; return; }
+        if (e.pointerType === 'touch') {
+            const now = Date.now();
+            if (now - lastTap < 300) { reset(); lastTap = 0; return; }
+            lastTap = now;
+        }
         if (scale === 1) return;
-        drag = { sx: e.clientX - x, sy: e.clientY - y, moved: false };
-        img.setPointerCapture(e.pointerId); img.style.cursor = 'grabbing';
+        drag = { sx: e.clientX - x, sy: e.clientY - y };
+        img.style.cursor = 'grabbing';
     });
-    img.addEventListener('pointermove', (e) => { if (!drag) return; x = e.clientX - drag.sx; y = e.clientY - drag.sy; apply(); });
-    img.addEventListener('pointerup', () => { drag = null; apply(); });
+    img.addEventListener('pointermove', (e) => {
+        if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pinch && pts.size === 2) {
+            scale = Math.min(8, Math.max(1, pinch.scale * gap() / pinch.d));
+            if (scale === 1) { x = 0; y = 0; }
+            apply();
+            return;
+        }
+        if (!drag) return;
+        x = e.clientX - drag.sx; y = e.clientY - drag.sy; apply();
+    });
+    const lift = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; apply(); };
+    img.addEventListener('pointerup', lift);
+    img.addEventListener('pointercancel', lift);
     const close = () => { v.classList.remove('open'); setTimeout(() => v.remove(), 160); document.removeEventListener('keydown', onKey, true); };
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
     document.addEventListener('keydown', onKey, true);
@@ -452,21 +497,40 @@ function openAvatarViewer(src, name) {
     requestAnimationFrame(() => v.classList.add('open'));
 }
 
-// Click on an avatar in a message or in the header
-// (covers the whole .mes .avatar area so ST's native "zoomFor_…" window is never created)
-for (const type of ['click', 'touchend']) {
-    document.addEventListener(type, (e) => {
-        let av = e.target.closest?.('.mes .avatar, #nlui-header .nlui-avatar');
-        if (!av) return;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        if (type === 'touchend') return; // the click follows
-        if (av.matches('.mes .avatar')) av = av.querySelector('img') || av;
-        if (av.tagName !== 'IMG') { openDrawer('rightNavHolder'); return; } // group collage → group editor
-        const name = av.closest('.mes')?.getAttribute('ch_name') || document.querySelector('.nlui-name')?.textContent;
-        openAvatarViewer(av.getAttribute('src'), name);
-    }, true);
+// Tap or click on an avatar in a message or in the header
+// (covers the whole .mes .avatar area so ST's native "zoomFor_…" window is never created).
+// On a touch screen the viewer opens on touchend itself: cancelling touchend also cancels the click that would follow.
+const AVATAR_SEL = '.mes .avatar, #nlui-header .nlui-avatar';
+function openAvatarFrom(av) {
+    if (av.matches('.mes .avatar')) av = av.querySelector('img') || av;
+    if (av.tagName !== 'IMG') { openDrawer('rightNavHolder'); return; } // group collage → group editor
+    const raw = av.closest('.mes')?.getAttribute('ch_name');
+    const name = (raw && (globalThis.nluiName?.(raw) || raw)) || document.querySelector('.nlui-name')?.textContent;
+    openAvatarViewer(av.getAttribute('src'), name);
 }
+let touchStart = null;
+document.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    touchStart = e.touches.length === 1 && e.target.closest?.(AVATAR_SEL) ? { x: t.clientX, y: t.clientY } : null;
+}, { capture: true, passive: true });
+document.addEventListener('touchend', (e) => {
+    const av = e.target.closest?.(AVATAR_SEL);
+    if (!av || !touchStart) return;
+    const t = e.changedTouches[0];
+    const moved = Math.hypot(t.clientX - touchStart.x, t.clientY - touchStart.y) > 10; // a scroll, not a tap
+    touchStart = null;
+    if (moved) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    openAvatarFrom(av);
+}, true);
+document.addEventListener('click', (e) => {
+    const av = e.target.closest?.(AVATAR_SEL);
+    if (!av) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    openAvatarFrom(av);
+}, true);
 
 // ---------- Single overlay: any panel is centred, the rest is dimmed ----------
 const OVERLAY_PANELS = [
@@ -575,6 +639,9 @@ document.querySelectorAll('.zoomed_avatar[forChar], [id^="zoomFor_"]').forEach(n
     initPopupHead();
     initRangeFill();
     initAvatarDisplay();
+    // Height of the floating message bar, so the chat keeps room for it under the last message
+    const bar = document.getElementById('form_sheld');
+    if (bar) new ResizeObserver(() => document.body.style.setProperty('--nlui-form-h', `${Math.ceil(bar.getBoundingClientRect().height)}px`)).observe(bar);
     initExtensionsUi();
     // "Expand" tooltip on every editor expand button (native ST, extensions, Lume)
     document.addEventListener('pointerover', (e) => {

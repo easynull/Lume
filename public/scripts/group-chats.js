@@ -118,6 +118,7 @@ let group_generation_id = null;
 let fav_grp_checked = false;
 let openGroupId = null;
 let newGroupMembers = [];
+let nluiNewGroupDisabled = []; // Lume: muted members of a group that is being created
 
 export const group_activation_strategy = {
     NATURAL: 0,
@@ -1802,6 +1803,7 @@ function toggleHiddenControls(group, generationMode = null) {
 function select_group_chats(groupId, skipAnimation) {
     openGroupId = groupId;
     newGroupMembers = [];
+    nluiNewGroupDisabled = []; // Lume
     const group = openGroupId && groups.find((x) => x.id == openGroupId);
     const groupName = group?.name ?? '';
     const replyStrategy = Number(group?.activation_strategy ?? group_activation_strategy.NATURAL);
@@ -2106,12 +2108,12 @@ async function createGroup() {
         name: name,
         description: String($('#nlui_group_desc').val() ?? '').trim(), // Lume: group card description
         members: members,
-        avatar_url: isValidImageUrl(avatarUrl) ? avatarUrl : default_avatar,
+        avatar_url: isValidImageUrl(avatarUrl) && !avatarUrl.startsWith('data:image/svg+xml') ? avatarUrl : default_avatar, // Lume: a letter picture is not a group avatar
         allow_self_responses: allowSelfResponses,
         hideMutedSprites: hideMutedSprites,
         activation_strategy: activationStrategy,
         generation_mode: generationMode,
-        disabled_members: [],
+        disabled_members: nluiNewGroupDisabled.filter(x => members.includes(x)), // Lume: muted before the group was created
         fav: fav_grp_checked,
         chat_id: chatName,
         chats: chats,
@@ -2126,6 +2128,7 @@ async function createGroup() {
 
     if (createGroupResponse.ok) {
         newGroupMembers = [];
+        nluiNewGroupDisabled = []; // Lume
         const data = await createGroupResponse.json();
         createTagMapFromList('#groupTagList', data.id);
         await getCharacters();
@@ -2452,3 +2455,54 @@ jQuery(() => {
     $('#rm_group_restore_avatar').on('click', restoreGroupAvatar);
     $(document).on('click', '.group_member .right_menu_button', onGroupActionClick);
 });
+
+// Lume: members API for the Lume group editor (one "Members" tile instead of the two paginated native lists).
+// Works for an open group and for a group that is being created (newGroupMembers).
+export const nluiGroupApi = {
+    creating: () => !openGroupId,
+    members: () => [...(groups.find(x => x.id == openGroupId)?.members ?? newGroupMembers)],
+    muted: () => [...(openGroupId ? (groups.find(x => x.id == openGroupId)?.disabled_members ?? []) : nluiNewGroupDisabled)],
+    async commit() {
+        const group = groups.find(x => x.id == openGroupId);
+        if (group) {
+            await unshallowGroupMembers(openGroupId);
+            await editGroup(openGroupId, false, false);
+            updateGroupAvatar(group);
+        }
+        printGroupCandidates();
+        printGroupMembers();
+        $('#rm_group_submit').prop('disabled', !this.members().length);
+        await eventSource.emit(event_types.GROUP_UPDATED);
+    },
+    async add(id) {
+        const list = groups.find(x => x.id == openGroupId)?.members ?? newGroupMembers;
+        if (!list.includes(id)) list.push(id);
+        await this.commit();
+    },
+    /** Removes the member at this position (a list may hold the same character twice). */
+    async remove(index) {
+        const group = groups.find(x => x.id == openGroupId);
+        const list = group?.members ?? newGroupMembers;
+        const [id] = list.splice(index, 1);
+        const muted = group ? group.disabled_members : nluiNewGroupDisabled;
+        const j = muted?.indexOf(id) ?? -1;
+        if (id && !list.includes(id) && j >= 0) muted.splice(j, 1);
+        await this.commit();
+    },
+    async setMuted(id, on) {
+        const group = groups.find(x => x.id == openGroupId);
+        const muted = group ? (group.disabled_members ??= []) : nluiNewGroupDisabled;
+        const i = muted.indexOf(id);
+        if (on && i < 0) muted.push(id);
+        if (!on && i >= 0) muted.splice(i, 1);
+        if (group) await editGroup(openGroupId, false, false);
+        await eventSource.emit(event_types.GROUP_UPDATED);
+    },
+    async move(fromIndex, toIndex) {
+        const list = groups.find(x => x.id == openGroupId)?.members ?? newGroupMembers;
+        if (fromIndex < 0 || fromIndex >= list.length) return;
+        const [id] = list.splice(fromIndex, 1);
+        list.splice(Math.max(0, Math.min(list.length, toIndex)), 0, id);
+        await this.commit();
+    },
+};

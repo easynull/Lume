@@ -34,6 +34,8 @@ export function applyFont(id = localStorage.getItem('nlui_font') || 'noto') {
     document.documentElement.style.setProperty('--mainFontFamily', f.css);
 }
 
+const REASONING_KEY = 'nlui_show_reasoning';
+
 const SECTIONS = [
     {
         title: t('Чат'), items: [
@@ -71,6 +73,7 @@ const SECTIONS = [
             { type: 'localcheck', id: TYPING_KEY, label: t('«Печатает…», пока готовится ответ'), def: true, apply: setTypingOn },
             { type: 'localcheck', id: REACT_KEY, label: t('Реакции-эмодзи во время ответа'), def: true, apply: setReactionsOn },
             { type: 'localcheck', id: MEMORY_KEY, label: t('Память чата'), def: true, apply: setMemoryOn },
+            { type: 'localcheck', id: REASONING_KEY, label: t('Показывать размышления модели'), def: true, apply: applyReasoning },
         ],
     },
 ];
@@ -102,6 +105,12 @@ export function applyAccent(a = JSON.parse(localStorage.getItem(ACCENT_KEY) || '
 const curAccent = () => JSON.parse(localStorage.getItem(ACCENT_KEY) || 'null') || ACCENTS[0];
 
 /** Avatar blur: a class on body, hover reveals. */
+// Model reasoning ("Thought for …") under messages: shown or hidden. It is still received and kept in the chat.
+export function applyReasoning(on = (localStorage.getItem(REASONING_KEY) ?? '1') === '1') {
+    localStorage.setItem(REASONING_KEY, on ? '1' : '0');
+    document.body.classList.toggle('nlui-no-reasoning', !on);
+}
+
 export function applyAvatarBlur(v = localStorage.getItem('nlui_av_blur') || 'off') {
     document.body.classList.toggle('nlui-blur-all', v === 'all');
     document.body.classList.toggle('nlui-blur-home', v === 'home');
@@ -350,5 +359,6 @@ export function initUserSettings() {
     applyAccent();
     applyAvatarBlur();
     applyFont();
+    applyReasoning();
     markAccent();
 }
