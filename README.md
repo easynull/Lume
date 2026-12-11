@@ -4,14 +4,14 @@
 
 <p align="center">A redesigned shell for SillyTavern: one calm interface for character chats, in Russian and English.</p>
 
-![Home page](docs/img/home.png)
+![Home page](docs/img/home.webp)
 
 Lume is a modified build of [SillyTavern](https://github.com/SillyTavern/SillyTavern) 1.19.0. The engine is the
 same: API connections, prompt building, presets, chat files and the extension system all work as in ST. For
 supported backends, models and general usage, see the
 [SillyTavern README](https://github.com/SillyTavern/SillyTavern#readme) and [documentation](https://docs.sillytavern.app/).
 
-![Chat, chats, generation settings, extensions and interface settings](docs/img/overview.png)
+![Chat, chats, generation settings, extensions and interface settings](docs/img/overview.webp)
 
 ## What is different from SillyTavern
 

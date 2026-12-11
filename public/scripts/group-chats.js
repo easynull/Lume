@@ -284,19 +284,11 @@ export async function getGroupChat(groupId, reload = false) {
     if (group && Array.isArray(group.members) && freshChat) {
         chat.splice(0, chat.length);
         chatElement.find('.mes').remove();
-        for (let member of group.members) {
-            const character = characters.find(x => x.avatar === member || x.name === member);
-            if (!character) {
-                continue;
-            }
-
-            const mes = await getFirstCharacterMessage(character);
-
-            // No first message
-            if (!(mes?.mes)) {
-                continue;
-            }
-
+        // Lume: one greeting, from the first member that has one; its greetings are the swipes,
+        // and other members' greetings are a tap away (nluiGroupApi.switchGreeting)
+        const first = nluiGreetingMembers(group)[0];
+        const mes = first ? await nluiGreetingMessage(first) : null;
+        if (mes) {
             chat.push(mes);
             await eventSource.emit(event_types.MESSAGE_RECEIVED, (chat.length - 1), 'first_message');
             addOneMessage(mes);
@@ -571,42 +563,36 @@ export function getGroupCharacterCardsLazy(groupId, characterId) {
     });
 }
 
-/**
- * Gets the first message for a character.
- * @param {Character} character Character object
- * @returns {Promise<ChatMessage>} First message object
- */
-async function getFirstCharacterMessage(character) {
-    let messageText = character.first_mes;
+/** Lume: members of a group that have a greeting, in member order. */
+function nluiGreetingMembers(group) {
+    return (group?.members ?? [])
+        .map(member => characters.find(x => x.avatar === member || x.name === member))
+        .filter(ch => ch && (String(ch.first_mes || '').trim() || (ch.data?.alternate_greetings ?? []).some(x => String(x || '').trim())));
+}
 
-    // if there are alternate greetings, pick one at random
-    if (Array.isArray(character.data?.alternate_greetings)) {
-        const messageTexts = [character.first_mes, ...character.data.alternate_greetings].filter(x => x);
-        messageText = messageTexts[Math.floor(Math.random() * messageTexts.length)];
-    }
-
-    // Allow extensions to change the first message
-    const eventArgs = { input: messageText, output: '', character: character };
+/** Lume: a character's greeting message for a group chat, with all its greetings as swipes. */
+async function nluiGreetingMessage(character) {
+    const texts = [character.first_mes, ...(character.data?.alternate_greetings ?? [])].map(x => String(x || '').trim()).filter(Boolean);
+    if (!texts.length) return null;
+    // Extensions may still change the first greeting
+    const eventArgs = { input: texts[0], output: '', character: character };
     await eventSource.emit(event_types.CHARACTER_FIRST_MESSAGE_SELECTED, eventArgs);
-    if (eventArgs.output) {
-        messageText = eventArgs.output;
-    }
-
-    const mes = {};
-    mes.is_user = false;
-    mes.is_system = false;
-    mes.name = character.name;
-    mes.send_date = getMessageTimeStamp();
-    mes.original_avatar = character.avatar;
-    mes.extra = { 'gen_id': Date.now() * Math.random() * 1000000 };
-    mes.mes = messageText
-        ? substituteParams(messageText.trim(), { name2Override: character.name })
-        : '';
-    mes.force_avatar =
-        character.avatar != 'none'
-            ? getThumbnailUrl('avatar', character.avatar)
-            : default_avatar;
-    return mes;
+    if (eventArgs.output) texts[0] = String(eventArgs.output).trim();
+    const swipes = texts.map(x => substituteParams(x, { name2Override: character.name }));
+    const send_date = getMessageTimeStamp();
+    return {
+        is_user: false,
+        is_system: false,
+        name: character.name,
+        send_date,
+        original_avatar: character.avatar,
+        force_avatar: character.avatar != 'none' ? getThumbnailUrl('avatar', character.avatar) : default_avatar,
+        extra: { gen_id: Date.now() * Math.random() * 1000000 },
+        mes: swipes[0],
+        swipe_id: 0,
+        swipes,
+        swipe_info: swipes.map(() => ({ send_date, gen_started: void 0, gen_finished: void 0, extra: {} })),
+    };
 }
 
 function resetSelectedGroup() {
@@ -1402,6 +1388,11 @@ async function groupChatAutoModeWorker() {
     }
 
     if (!selected_group || is_send_press || is_group_generating) {
+        return;
+    }
+
+    // Lume: no auto replies while the home page or an editor is in front (the chat is not what the user sees)
+    if (globalThis.nluiAutoModePaused?.()) {
         return;
     }
 
@@ -2459,6 +2450,36 @@ jQuery(() => {
 // Lume: members API for the Lume group editor (one "Members" tile instead of the two paginated native lists).
 // Works for an open group and for a group that is being created (newGroupMembers).
 export const nluiGroupApi = {
+    /**
+     * The greeting of a fresh group chat: who else could greet (prev / next member with a greeting).
+     * @returns {{ prev: string|null, next: string|null }|null} names, or null when the greeting can't be switched
+     */
+    greetingSwitch() {
+        const group = groups.find(x => x.id === selected_group);
+        if (!group || chat.length !== 1 || chat_metadata?.tainted || chat[0]?.is_user) return null;
+        const list = nluiGreetingMembers(group);
+        const i = list.findIndex(ch => ch.avatar === chat[0].original_avatar);
+        if (i < 0 || list.length < 2) return null;
+        return { prev: list[i - 1]?.name ?? null, next: list[i + 1]?.name ?? null };
+    },
+    /** Replaces the greeting with the previous (-1) or next (+1) member's. */
+    async switchGreeting(dir) {
+        const group = groups.find(x => x.id === selected_group);
+        if (!group || chat.length !== 1 || chat_metadata?.tainted) return;
+        const list = nluiGreetingMembers(group);
+        const i = list.findIndex(ch => ch.avatar === chat[0].original_avatar);
+        const target = list[i + dir];
+        if (i < 0 || !target) return;
+        const mes = await nluiGreetingMessage(target);
+        if (!mes) return;
+        chat.splice(0, chat.length, mes);
+        chatElement.find('.mes').remove();
+        addOneMessage(mes);
+        await eventSource.emit(event_types.CHARACTER_MESSAGE_RENDERED, 0, 'first_message');
+        await saveGroupChat(selected_group, false);
+    },
+    /** Starts the auto reply pause over (after the editor closes). */
+    restartAutoMode: () => { if (is_group_automode_enabled) setAutoModeWorker(); },
     creating: () => !openGroupId,
     members: () => [...(groups.find(x => x.id == openGroupId)?.members ?? newGroupMembers)],
     muted: () => [...(openGroupId ? (groups.find(x => x.id == openGroupId)?.disabled_members ?? []) : nluiNewGroupDisabled)],

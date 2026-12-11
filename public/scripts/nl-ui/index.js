@@ -21,6 +21,7 @@ import { initPopupHead } from './popup-head.js';
 import { initRangeFill } from './range-fill.js';
 import { initAvatarDisplay } from './avatar-display.js';
 import { initGroupEditor } from './group-editor.js';
+import { initGreetingNav } from './greeting-nav.js';
 
 import { t, translateStatic } from './i18n.js';
 const ctx = () => SillyTavern.getContext();
@@ -633,6 +634,7 @@ document.querySelectorAll('.zoomed_avatar[forChar], [id^="zoomFor_"]').forEach(n
     initLang();
     initReplyFix();
     initPersonaChats();
+    initGreetingNav();
     initGroupEditor();
     buildCharMore();
     initEditorActions();

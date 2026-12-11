@@ -403,7 +403,7 @@ export let converter;
 
 // array for prompt token calculations
 
-export const systemUserName = 'SillyTavern System';
+export const systemUserName = 'Lume'; // Lume: was 'SillyTavern System' (old chats may still have it)
 export const neutralCharacterName = 'Assistant';
 let default_user_name = 'User';
 export let name1 = default_user_name;
@@ -421,7 +421,7 @@ export let isChatSaving = false;
 let firstRun = false;
 export let settingsReady = false;
 let currentVersion = '0.0.0';
-export let displayVersion = 'SillyTavern';
+export let displayVersion = 'Lume';
 
 let generation_started = new Date();
 /** @type {Character[]} */
@@ -509,7 +509,7 @@ async function getClientVersion() {
         const response = await fetch('/version');
         const data = await response.json();
         CLIENT_VERSION = data.agent;
-        displayVersion = `SillyTavern ${data.pkgVersion}`;
+        displayVersion = `Lume ${data.pkgVersion}`;
         currentVersion = data.pkgVersion;
 
         if (data.gitRevision && data.gitBranch) {
@@ -4354,7 +4354,7 @@ export async function Generate(type, { automatic_trigger, force_name2, quiet_pro
 
         if (!pingResult) {
             unblockGeneration(type);
-            toastr.error(t`Verify that the server is running and accessible.`, t`ST Server cannot be reached`);
+            toastr.error(t`Verify that the server is running and accessible.`, t`Lume server cannot be reached`);
             throw new Error('Server unreachable');
         }
 
@@ -11066,7 +11066,7 @@ function addDebugFunctions() {
         toastr.info('Regenerate warning is now ' + (accountStorage.getItem('RegenerateWithCtrlEnter') === 'true' ? 'disabled' : 'enabled'));
     });
 
-    registerDebugFunction('copySetup', 'Copy ST setup to clipboard [WIP]', 'Useful data when reporting bugs', async () => {
+    registerDebugFunction('copySetup', 'Copy Lume setup to clipboard [WIP]', 'Useful data when reporting bugs', async () => {
         const getContextContents = getContext();
         const getSettingsContents = settings;
         //console.log(getSettingsContents);
@@ -11087,9 +11087,9 @@ API Settings: ${JSON.stringify(getSettingsContents[getSettingsContents.main_api 
 
         try {
             await copyText(logMessage);
-            toastr.info('Your ST API setup data has been copied to the clipboard.');
+            toastr.info('Your Lume API setup data has been copied to the clipboard.');
         } catch (error) {
-            toastr.error('Failed to copy ST Setup to clipboard:', error);
+            toastr.error('Failed to copy Lume setup to clipboard:', error);
         }
     });
 }
@@ -12121,7 +12121,7 @@ jQuery(async function () {
             }
 
             if (selected_group && format === 'json') {
-                toastr.warning(t`Only SillyTavern's own format is supported for group chat imports. Sorry!`);
+                toastr.warning(t`Only Lume's own format is supported for group chat imports. Sorry!`);
                 continue;
             }
 

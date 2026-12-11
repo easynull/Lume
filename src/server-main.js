@@ -416,9 +416,9 @@ async function postSetupTasks(result) {
         setInterval(writeHeartbeat, intervalMs).unref();
     }
 
-    setWindowTitle('SillyTavern WebServer');
+    setWindowTitle('Lume WebServer');
 
-    let logListen = 'SillyTavern is listening on';
+    let logListen = 'Lume is listening on';
 
     if (result.useIPv6 && !result.v6Failed) {
         logListen += color.green(
@@ -432,7 +432,7 @@ async function postSetupTasks(result) {
         );
     }
 
-    const goToLog = `Go to: ${color.blue(browserLaunchUrl)} to open SillyTavern`;
+    const goToLog = `Go to: ${color.blue(browserLaunchUrl)} to open Lume`;
     const plainGoToLog = removeColorFormatting(goToLog);
 
     console.log(logListen);

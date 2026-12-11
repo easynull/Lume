@@ -4,14 +4,14 @@
 
 <p align="center">Обновленная оболочка для SillyTavern: единый спокойный интерфейс для чатов персонажей на русском и английском языках.</p>
 
-![Главная страница](https://github.com/easynull/Lume/blob/master/docs/img/home.png)
+![Главная страница](https://github.com/easynull/Lume/blob/master/docs/img/home.webp)
 
 #### Lume — это модифицированная версия [SillyTavern](https://github.com/SillyTavern/SillyTavern) 1.19.0. Движок тот же: подключение к API, создание промтов, пресеты, файлы чатов и система расширений работают так же, как в ST.
 
 Информацию о поддерживаемых бэкендах, моделях и общем использовании см. в
 [репозитории SillyTavern README](https://github.com/SillyTavern/SillyTavern#readme) и [документации](https://docs.sillytavern.app/).
 
-![Чат, чаты, настройки генерации, расширения и настройки интерфейса](https://github.com/easynull/Lume/blob/master/docs/img/overview.png)
+![Чат, чаты, настройки генерации, расширения и настройки интерфейса](https://github.com/easynull/Lume/blob/master/docs/img/overview.webp)
 
 ## Чем отличается от SillyTavern
 

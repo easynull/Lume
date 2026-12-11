@@ -3,7 +3,7 @@
 import { enhanceChoices } from './choice.js';
 import { groupCollage } from './home.js';
 import { menu_type, getThumbnailUrl } from '../../script.js';
-import { nluiGroupApi as api, openGroupById } from '../group-chats.js';
+import { nluiGroupApi as api, openGroupById, editGroup } from '../group-chats.js';
 import { t } from './i18n.js';
 const $ = window.jQuery;
 const ctx = () => SillyTavern.getContext();
@@ -22,13 +22,32 @@ const SEGMENTS = [
     },
 ];
 
-// Override fields for the open group chat (chat_metadata), like ST's "Chat Character Settings Override" window
+// Group prompt: kept in the group (group.nlui_prompt) and put into every chat of the group
+// (chat_metadata, which ST reads, like its "Chat Character Settings Override" window)
 const PROMPT_FIELDS = [
     { id: 'nlui_gp_scenario', key: 'scenario', title: t('Сценарий'), rows: 4, placeholder: '',
-        hint: t('Сценарий этого чата для всей группы. Влияет на контекст') },
+        hint: t('Сценарий группы, для всех её чатов. Влияет на контекст') },
     { id: 'nlui_gp_examples', key: 'mes_example', title: t('Примеры диалогов'), rows: 5, placeholder: '',
-        hint: t('Образцы речи для этого чата. Влияет на контекст') },
+        hint: t('Образцы речи для всех чатов группы. Влияет на контекст') },
 ];
+/** The group's prompt; groups saved before it existed take it from the open chat. */
+function groupPrompt(g) {
+    if (g?.nlui_prompt) return g.nlui_prompt;
+    const c = ctx();
+    return Object.fromEntries(PROMPT_FIELDS.map(f => [f.key, c.groupId === g?.id ? String(c.chatMetadata?.[f.key] ?? '') : '']));
+}
+/** Puts the group's prompt into the open chat when it differs (a new chat starts empty). */
+async function promptToChat() {
+    const c = ctx();
+    const g = currentGroup();
+    if (!g?.nlui_prompt || !c.getCurrentChatId?.()) return;
+    let changed = false;
+    for (const f of PROMPT_FIELDS) {
+        const v = String(g.nlui_prompt[f.key] ?? '');
+        if (String(c.chatMetadata?.[f.key] ?? '') !== v) { c.chatMetadata[f.key] = v; changed = true; }
+    }
+    if (changed) await c.saveMetadata();
+}
 
 function tile(cls = '') {
     const tx = document.createElement('div');
@@ -72,9 +91,16 @@ function sync() {
     if (pt) {
         // A group being created has no chat yet: the fields are kept and written into its first chat
         pt.hidden = !hasChat && !api.creating();
-        if (hasChat && !api.creating()) for (const f of PROMPT_FIELDS) {
-            const el = $id(f.id);
-            if (el && document.activeElement !== el) el.value = String(c.chatMetadata?.[f.key] ?? '');
+        // Filled when another group opens; edits in progress are never overwritten by a redraw
+        const key = hasChat && !api.creating() ? String(c.groupId) : '';
+        if (key && pt.dataset.group !== key) {
+            pt.dataset.group = key;
+            const gp = groupPrompt(currentGroup());
+            for (const f of PROMPT_FIELDS) {
+                const el = $id(f.id);
+                if (el) el.value = String(gp[f.key] ?? '');
+            }
+            globalThis.nluiTakeSnapshot?.('group');
         }
     }
     // Header avatar uses the same collage as the home page and chats (ST's native collage crops the halves differently)
@@ -188,7 +214,7 @@ function build() {
             <textarea id="${f.id}" class="nlui-tile-input" rows="${f.rows}" placeholder="${f.placeholder}"></textarea>
         </div>`).join('');
     root.append(promptTiles);
-    // A new group: its prompt fields go into the group's first chat once it is created
+    // A new group: its prompt fields go into the group and its first chat once it is created
     let pendingPrompt = null;
     $(document).on('click', '#rm_group_submit', () => {
         const values = Object.fromEntries(PROMPT_FIELDS.map(f => [f.key, $id(f.id)?.value ?? '']));
@@ -197,21 +223,21 @@ function build() {
     ctx().eventSource.on(ctx().eventTypes.GROUP_CHAT_CREATED, async () => {
         const c = ctx();
         if (!pendingPrompt || !c.groupId || pendingPrompt.before.has(c.groupId)) return;
-        Object.assign(c.chatMetadata, pendingPrompt.values);
+        const g = currentGroup();
+        if (g) { g.nlui_prompt = pendingPrompt.values; await editGroup(g.id, true, false); }
         pendingPrompt = null;
-        await c.saveMetadata();
+        await promptToChat();
         sync();
     });
+    // Every chat of the group gets the group's prompt, a new one included
+    ctx().eventSource.on(ctx().eventTypes.CHAT_CHANGED, () => { if (ctx().groupId) promptToChat(); });
     // Saved together with the group via Save on the changes bar
+    // (the group itself is written right after by the same Save)
     globalThis.nluiSaveGroupPrompt = async () => {
-        const c = ctx();
-        if (!c.groupId || !c.getCurrentChatId?.()) return;
-        let changed = false;
-        for (const f of PROMPT_FIELDS) {
-            const el = $id(f.id);
-            if (el && String(c.chatMetadata[f.key] ?? '') !== el.value) { c.chatMetadata[f.key] = el.value; changed = true; }
-        }
-        if (changed) await c.saveMetadata();
+        const g = currentGroup();
+        if (!g) return;
+        g.nlui_prompt = Object.fromEntries(PROMPT_FIELDS.map(f => [f.key, $id(f.id)?.value ?? '']));
+        await promptToChat();
     };
 
     controls.classList.add('nlui-native-hidden'); // leftovers of the native block (lorebook, tags, prefixes) are not needed
@@ -412,6 +438,11 @@ function panelHead() {
     head.querySelector('span').textContent = isGroup ? (creating ? t('Новая группа') : t('Группа')) : (creating ? t('Новый персонаж') : t('Персонаж'));
 }
 
+// Auto replies wait while the home page or the character / group editor is in front
+globalThis.nluiAutoModePaused = () => document.body.classList.contains('nlui-at-home')
+    || document.body.classList.contains('nlui-edit-from-home')
+    || !!$id('right-nav-panel')?.classList.contains('openDrawer');
+
 globalThis.nluiGroupCreating = () => $('#rm_group_chats_block').is(':visible') && api.creating();
 
 export function initGroupEditor() {
@@ -428,7 +459,10 @@ export function initGroupEditor() {
     // Every card opens from its top
     if (panel) new MutationObserver(() => {
         const open = panel.classList.contains('openDrawer');
-        if (!open && wasOpen) peek = null; // closed some other way
+        if (!open && wasOpen) {
+            peek = null; // closed some other way
+            api.restartAutoMode(); // the auto reply pause counts from the moment the editor closes
+        }
         if (open && !wasOpen) {
             peek = null;
             // A group chat always opens its own card, even if a member's card was the last one shown

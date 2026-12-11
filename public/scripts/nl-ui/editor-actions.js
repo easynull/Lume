@@ -120,8 +120,9 @@ async function save(kind, btn) {
             const g = c.groups.find(x => x.id === c.groupId);
             const desc = document.getElementById('nlui_group_desc');
             if (g && desc) g.description = desc.value.trim();
-            await editGroup(c.groupId, true, true);
+            // The chat prompt first: saving the group redraws the editor, which must not see the old values
             await globalThis.nluiSaveGroupPrompt?.();
+            await editGroup(c.groupId, true, true);
         }
         takeSnapshot(kind);
         toastr.success(t('Сохранено'));

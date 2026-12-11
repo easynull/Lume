@@ -1960,3 +1960,15 @@ body.nlui #rm_group_restore_avatar { display: none !important; }
 #ts-request .ts-av-pick span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .45); color: #fff; font-size: 20px; opacity: 0; transition: opacity .12s; }
 #ts-request .ts-av-pick:is(:hover, :focus-visible) span { opacity: 1; }
 #ts-request .ts-img-q .nlui-choice:disabled, #ts-request .ts-img-q .nlui-choice[disabled] { opacity: .45; pointer-events: none; }
+/* Greeting of a fresh chat: swipe arrows only towards another greeting (greeting-nav.js) */
+body.nlui #chat .mes.nlui-greet-first > .swipe_left,
+body.nlui #chat .mes.nlui-greet-last .swipeRightBlock .swipe_right { visibility: hidden !important; pointer-events: none !important; }
+/* Group greeting: switch to another member's greeting, right above each swipe arrow */
+body.nlui #chat .nlui-greet-who { position: absolute; z-index: 6; bottom: calc(var(--swipeCounterHeight, 15px) + var(--swipeCounterMargin, 5px) + 30px);
+    display: inline-flex; align-items: center; justify-content: center; gap: 1px; width: 34px; height: 26px; padding: 0; border-radius: 999px;
+    border: 1px solid var(--nlui-line); background: var(--nlui-card); color: var(--nlui-muted); cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+body.nlui #chat .nlui-greet-who[data-dir="-1"] { left: 12px; }
+body.nlui #chat .nlui-greet-who[data-dir="1"] { right: 4px; }
+body.nlui #chat .nlui-greet-who i { font-size: 9px; }
+body.nlui #chat .nlui-greet-who i.fa-user { font-size: 12px; }
+body.nlui #chat .nlui-greet-who:hover { color: var(--nlui-strong); border-color: color-mix(in srgb, var(--nlui-accent) 50%, transparent); background: color-mix(in srgb, var(--nlui-accent) 18%, var(--nlui-card)); }
