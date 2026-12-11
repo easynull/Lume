@@ -192,10 +192,46 @@ function editorCharacter() {
     return c.characters[c.characterId] ?? null;
 }
 
+// A character that is being created has no file yet: its parameters wait here until "Create"
+let newDraft = null;
+const creating = () => $('#create_button').attr('value') === 'Create' && $('#rm_ch_create_block').is(':visible');
+const freshState = () => ({ age: null, values: {}, flags: {}, floats: {}, preface: '' });
+
 function loadDraft() {
+    if (creating()) {
+        newDraft ??= freshState();
+        draftAvatar = null;
+        draft = newDraft;
+        return;
+    }
     const ch = editorCharacter();
     draftAvatar = ch?.avatar ?? null;
     draft = ch ? structuredClone(getState(ch)) : null;
+}
+
+/** The draft matches what the editor shows now (the Request may open before the editor redraws). */
+function syncDraft() {
+    if (creating() ? draft !== newDraft || !draft : draftAvatar !== (editorCharacter()?.avatar ?? null)) loadDraft();
+}
+
+/** "Create" pressed: the new character's parameters go to its file once it appears. */
+function adoptNewDraft() {
+    if (!creating() || !newDraft) return;
+    const state = newDraft;
+    const before = new Set(ctx().characters.map(x => x.avatar));
+    let tries = 0;
+    const look = () => {
+        const ch = ctx().characters.find(x => !before.has(x.avatar));
+        if (ch) {
+            root().characters[ch.avatar] = structuredClone(state);
+            newDraft = null;
+            commit();
+            renderEditor();
+            return;
+        }
+        if (tries++ < 40) setTimeout(look, 250); // creation failed or was cancelled: the draft stays for another try
+    };
+    setTimeout(look, 250);
 }
 
 const draftAdult = () => draft && Number(draft.age) >= MIN_ADULT_AGE;
@@ -463,7 +499,7 @@ const stripLocked = (v) => {
 const TRAITS_PROVIDER = {
     key: 'traits',
     label: t('Возраст и параметры'),
-    available: () => !!draft,
+    available: () => { syncDraft(); return !!draft; },
     current: () => currentTraits(),
     rule: () => {
         const NL = String.fromCharCode(10);
@@ -548,6 +584,9 @@ jQuery(() => {
     eventSource.on(eventTypes.CHARACTER_PAGE_LOADED, refresh);
     eventSource.on(eventTypes.GROUP_UPDATED, renderGroupTile);
     eventSource.on('nlui_saved', saveDraft);
+    // A new character: empty parameters each time; Create hands them to the new file
+    $(document).on('click', '#rm_button_create', () => { newDraft = null; draft = null; setTimeout(renderEditor, 300); });
+    document.addEventListener('click', (e) => { if (e.target.closest?.('#create_button')) adoptNewDraft(); }, true);
     // Renaming changes the avatar file name: parameters move with the character
     eventSource.on(eventTypes.CHARACTER_RENAMED, (oldAvatar, newAvatar) => {
         const all = root().characters;

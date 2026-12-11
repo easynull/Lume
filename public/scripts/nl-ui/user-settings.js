@@ -50,6 +50,7 @@ const SECTIONS = [
     },
     {
         title: t('Вид'), items: [
+            { type: 'local', id: 'nlui_theme', label: t('Тема'), options: [['system', t('Как в системе')], ['dark', t('Тёмная')], ['light', t('Светлая')], ['oled', t('Чёрная')], ['midnight', t('Полночь')], ['coffee', t('Кофейная')]], def: 'dark', apply: applyTheme },
             { type: 'local', id: 'nlui_font', label: t('Шрифт'), options: FONTS.map(f => [f.id, f.label]), def: 'noto', apply: applyFont },
             { type: 'select', id: 'avatar_style', label: t('Форма аватарок'), options: { '0': t('Круг'), '2': t('Квадрат') } },
             { type: 'local', id: 'nlui_av_quality', label: t('Качество аватарок'), options: { full: t('Исходное'), std: t('Стандарт'), thumb: t('Меньше') }, def: 'thumb', reload: true },
@@ -110,6 +111,17 @@ export function applyReasoning(on = (localStorage.getItem(REASONING_KEY) ?? '1')
     localStorage.setItem(REASONING_KEY, on ? '1' : '0');
     document.body.classList.toggle('nlui-no-reasoning', !on);
 }
+
+// ---------- Theme ----------
+const THEMES = ['dark', 'light', 'oled', 'midnight', 'coffee'];
+const darkMq = window.matchMedia?.('(prefers-color-scheme: dark)');
+/** Interface theme: one of THEMES, or "system" (dark or light as the OS is set). */
+export function applyTheme(v = localStorage.getItem('nlui_theme') || 'dark') {
+    const theme = v === 'system' ? (darkMq && !darkMq.matches ? 'light' : 'dark') : (THEMES.includes(v) ? v : 'dark');
+    for (const x of THEMES) document.body.classList.toggle(`nlui-theme-${x}`, x === theme && x !== 'dark');
+    document.documentElement.style.colorScheme = theme === 'light' ? 'light' : 'dark';
+}
+darkMq?.addEventListener?.('change', () => { if ((localStorage.getItem('nlui_theme') || 'dark') === 'system') applyTheme(); });
 
 export function applyAvatarBlur(v = localStorage.getItem('nlui_av_blur') || 'off') {
     document.body.classList.toggle('nlui-blur-all', v === 'all');
@@ -358,6 +370,7 @@ export function initUserSettings() {
     enhanceChoices(root);
     applyAccent();
     applyAvatarBlur();
+    applyTheme();
     applyFont();
     applyReasoning();
     markAccent();

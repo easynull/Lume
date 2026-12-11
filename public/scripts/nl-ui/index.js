@@ -9,7 +9,7 @@ import { initGenSettings } from './gen-settings.js';
 import { initPresetBar } from './preset-bar.js';
 import { initApiSettings } from './api-settings.js';
 import { initPromptUi } from './prompt-ui.js';
-import { initRequest } from './request.js';
+import { initRequest, openCreateChoice } from './request.js';
 import { initAssistantIcon } from './assistant-icon.js';
 import { openPersonaEditor, openPersonaPicker, initPersonaChats, openWelcome } from './personas.js';
 import { getThumbnailUrl } from '../../script.js';
@@ -67,7 +67,7 @@ function charListAction(sel) {
 function homeItems() {
     return [
         { icon: 'fa-comments', label: t('Чаты'), run: () => openChatsWindow() },
-        { icon: 'fa-user-plus', label: t('Создать персонажа'), run: charListAction('#rm_button_create') },
+        { icon: 'fa-user-plus', label: t('Создать персонажа'), run: () => openCreateChoice(charListAction('#rm_button_create')) },
         { icon: 'fa-users', label: t('Создать группу'), run: charListAction('#rm_button_group_chats') },
         { icon: 'fa-id-badge', label: t('Создать персону'), run: () => openPersonaEditor() },
         { icon: 'fa-file-import', label: t('Импорт персонажа'), run: charListAction('#character_import_button') },
@@ -422,8 +422,11 @@ function fullAvatarUrl(src) {
         if (u.pathname === '/thumbnail') {
             const file = u.searchParams.get('file');
             const type = u.searchParams.get('type');
-            if (type === 'avatar') return `/characters/${encodeURIComponent(file)}`;
-            if (type === 'persona') return `/User Avatars/${encodeURIComponent(file)}`;
+            // After an avatar change the original is asked for anew (?v=…), or the browser shows its cached old copy
+            const ver = u.searchParams.get('v') || globalThis.nluiAvatarVer?.[file];
+            const q = ver ? `?v=${encodeURIComponent(ver)}` : '';
+            if (type === 'avatar') return `/characters/${encodeURIComponent(file)}${q}`;
+            if (type === 'persona') return `/User Avatars/${encodeURIComponent(file)}${q}`;
         }
     } catch { /* ignore */ }
     return src;

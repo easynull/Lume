@@ -1,6 +1,7 @@
 // Request: the model writes or edits a character in the editor. A built-in Lume feature.
 // Extensions add their own fields via registerRequestProvider (see below).
 import { t } from './i18n.js';
+import { enhanceChoices } from './choice.js';
 const $ = window.jQuery;
 const ctx = () => SillyTavern.getContext();
 const $id = (s) => document.getElementById(s);
@@ -42,6 +43,51 @@ export function initRequest() {
     eventSource.on(event_types.CHARACTER_PAGE_LOADED, syncRequestButton);
 }
 
+/**
+ * "New character" starts with a choice, before the editor opens: written by the model through the Request, or by hand.
+ * openEditor opens the empty character editor (the Request fills it, so it opens under the Request too).
+ */
+export function openCreateChoice(openEditor) {
+    if ($id('ts-create-choice')) return;
+    const online = apiOnline();
+    const w = document.createElement('div');
+    w.id = 'ts-create-choice';
+    w.className = 'nlui-modal';
+    w.innerHTML = `
+        <div class="nlui-modal-box ts-choice-box">
+            <div class="nlui-modal-head"><span>${t('Новый персонаж')}</span>
+                <button type="button" class="nlui-btn nlui-round" data-act="cancel" title="${t('Закрыть')}"><i class="fa-solid fa-xmark"></i></button></div>
+            <div class="nlui-modal-body">
+                <div class="nlui-tile">
+                    <div class="nlui-field-title">${t('Как создать')}</div>
+                    <small class="nlui-extra-hint">${online ? t('Запрос можно открыть и позже — кнопкой в редакторе') : t('Запрос недоступен: нет подключения к API')}</small>
+                    <div class="ts-cards">
+                        <button type="button" data-act="request" ${online ? '' : 'disabled'}><i class="fa-solid fa-wand-magic-sparkles"></i><b>${t('Запрос')}</b><small>${t('Нейросеть напишет по описанию')}</small></button>
+                        <button type="button" data-act="manual"><i class="fa-solid fa-pen"></i><b>${t('Вручную')}</b><small>${t('Заполнить поля самому')}</small></button>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+    document.body.append(w);
+    requestAnimationFrame(() => w.classList.add('open'));
+    const close = () => { w.classList.remove('open'); setTimeout(() => w.remove(), 200); document.removeEventListener('keydown', onKey, true); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', onKey, true);
+    w.addEventListener('click', (e) => {
+        const act = e.target.closest('[data-act]')?.dataset.act;
+        if (e.target === w || act === 'cancel') { close(); return; } // changed one's mind: nothing opens
+        if (act === 'manual') { close(); openEditor(); }
+        if (act === 'request') {
+            close();
+            openEditor();
+            // The Request works on the empty editor: wait until it is on screen
+            let tries = 0;
+            const wait = () => { if ($('#rm_ch_create_block').is(':visible') || tries++ > 30) openRequest(); else setTimeout(wait, 100); };
+            setTimeout(wait, 150);
+        }
+    });
+}
+
 function ensureRequestButton() {
     const row = document.querySelector('#avatar_controls .form_create_bottom_buttons_block');
     if (!row || $id('nlui_request')) return;
@@ -72,9 +118,10 @@ function syncRequestButton() {
 /** Where to take the avatar from: a new (unsaved) one from the preview, or the character file. */
 function avatarSource() {
     const prev = String($('#avatar_load_preview').attr('src') || '');
-    if (prev.startsWith('data:')) return prev;
+    // A letter picture (no avatar of its own, see avatar-display.js) is not an avatar
+    if (prev.startsWith('data:') && !prev.startsWith('data:image/svg+xml')) return prev;
     const ch = editorCharacter();
-    if (ch?.avatar && ch.avatar !== 'none') return `/characters/${encodeURIComponent(ch.avatar)}`;
+    if (ch?.avatar && ch.avatar !== 'none' && !globalThis.nluiIsStockAvatar?.('avatar', ch.avatar)) return `/characters/${encodeURIComponent(ch.avatar)}`;
     return null;
 }
 
@@ -148,10 +195,11 @@ async function presetPrompts() {
 
 async function openRequest() {
     $id('ts-request')?.remove();
-    const src = avatarSource();
+    let src = avatarSource();
     const vision = await visionSupported();
-    const canImg = !!src && vision;
-    const imgHint = !src ? t('У персонажа нет аватарки') : !vision ? t('Текущая модель не читает изображения (или в настройках API выключена отправка картинок)') : t('Внешность и настроение с картинки войдут в контекст');
+    let canImg = !!src && vision;
+    const imgHintFor = () => (!src ? t('У персонажа нет аватарки') : !vision ? t('Текущая модель не читает изображения (или в настройках API выключена отправка картинок)') : t('Внешность и настроение с картинки войдут в контекст'));
+    const imgHint = imgHintFor();
     const langLabel = globalThis.nluiLang?.langLabel?.() || t('Русский');
     const sysList = await presetPrompts();
     const sysHint = sysList.length
@@ -178,6 +226,13 @@ async function openRequest() {
                         <button type="button" data-mode="edit" ${hasContent ? '' : t('disabled title="Поля пока пустые — править нечего"')}><i class="fa-solid fa-pen"></i><b>${t('Правка')}</b><small>${t('Изменить текущего')}</small></button>
                     </div>
                 </div>
+                <div class="nlui-tile ts-new-only ts-av-tile">
+                    <div class="nlui-field-title">${t('Аватар')}</div>
+                    <small class="nlui-extra-hint">${t('Нейросеть опишет внешность по этой картинке. Она же станет аватаркой персонажа')}</small>
+                    <button type="button" class="ts-av-pick" data-act="avatar" title="${t('Сменить аватарку')}">
+                        <img class="ts-av-img" src="${esc(src || '/img/ai4.png')}" alt=""><span><i class="fa-solid fa-camera"></i></span>
+                    </button>
+                </div>
                 <div class="nlui-tile">
                     <div class="nlui-field-title">${t('Запрос')}</div>
                     <small class="nlui-extra-hint">${t('Что нужно сделать. Своими словами')}</small>
@@ -194,16 +249,16 @@ async function openRequest() {
                     <label class="nlui-us-row ts-greet-count-row"><span>${t('Количество')}</span><input type="number" class="nlui-tile-input nlui-num ts-greet-count" min="1" max="10" step="1" value="1"></label>
                     <div class="ts-greet-moods"></div>
                     <label class="nlui-us-row"><span>${t('На языке персонажей')}<small class="nlui-us-sub">${esc(langLabel)}. ${t('Иначе на английском, как остальные поля')}</small></span>
-                        <input type="checkbox" class="nlui-switch" data-native></label>
+                        <input type="checkbox" class="nlui-switch" data-native checked></label>
                 </div>
                 <div class="nlui-tile">
                     <div class="nlui-field-title">${t('Учитывать')}</div>
                     <label class="nlui-us-row ${sysList.length ? '' : 'ts-off'}"><span>${t('Мои системные промты')}<small class="nlui-us-sub">${esc(sysHint)}</small></span>
                         <input type="checkbox" class="nlui-switch" data-sys ${sysList.length ? '' : 'disabled'} ${sysList.length && localStorage.getItem(SYS_KEY) !== '0' ? 'checked' : ''}></label>
-                    <label class="nlui-us-row ${canImg ? '' : 'ts-off'}"><span>${t('Аватарку')}<small class="nlui-us-sub">${esc(imgHint)}</small></span>
-                        <input type="checkbox" class="nlui-switch" data-img ${canImg ? '' : 'disabled'}></label>
+                    <label class="nlui-us-row ts-img-row ${canImg ? '' : 'ts-off'}"><span>${t('Аватарку')}<small class="nlui-us-sub ts-img-hint">${esc(imgHint)}</small></span>
+                        <input type="checkbox" class="nlui-switch" data-img ${canImg ? 'checked' : 'disabled'}></label>
                     <div class="nlui-us-row nlui-us-segrow ts-img-q ${canImg ? '' : 'ts-off'}"><span>${t('Качество аватарки')}<small class="nlui-us-sub">${t('Выше качество — точнее внешность, но больше токенов')}</small></span>
-                        <div class="nlui-seg">${[['orig', t('Исходное')], ['std', t('Стандартное')], ['small', t('Меньше')]].map(([v, l]) => `<button type="button" data-v="${v}" class="${imgQuality() === v ? 'on' : ''}" ${canImg ? '' : 'disabled'}>${l}</button>`).join('')}</div></div>
+                        <div class="nlui-seg" data-choice="${IMG_Q_KEY}">${[['orig', t('Исходное')], ['std', t('Стандартное')], ['small', t('Меньше')]].map(([v, l]) => `<button type="button" data-v="${v}" class="${imgQuality() === v ? 'on' : ''}" ${canImg ? '' : 'disabled'}>${l}</button>`).join('')}</div></div>
                 </div>
                 ${providers().filter(p => p.lockGroups).map(p => `<div class="nlui-tile ts-plocks" data-provider="${p.key}">
                     <div class="nlui-field-title">${esc(p.label)}: ${t('не трогать')}</div>
@@ -223,15 +278,40 @@ async function openRequest() {
             </div>
         </div>`;
     document.body.append(w);
+    enhanceChoices(w); // avatar quality: a dropdown, like the other settings
     requestAnimationFrame(() => w.classList.add('open'));
     const ta = w.querySelector('.ts-request-text');
+
+    // Avatar tile: uploads through the editor's own avatar picker (crop included), so the picture
+    // becomes the character's avatar; the Request reads whatever the editor shows now
+    const avImg = w.querySelector('.ts-av-img');
+    const imgBox = w.querySelector('[data-img]');
+    const refreshAvatar = () => {
+        const had = canImg;
+        src = avatarSource();
+        canImg = !!src && vision;
+        avImg.setAttribute('src', src || '/img/ai4.png');
+        w.querySelector('.ts-img-hint').textContent = imgHintFor();
+        w.querySelector('.ts-img-row').classList.toggle('ts-off', !canImg);
+        w.querySelector('.ts-img-q').classList.toggle('ts-off', !canImg);
+        imgBox.disabled = !canImg;
+        if (!canImg) imgBox.checked = false;
+        else if (!had) imgBox.checked = true; // a picture just appeared: it is read by default
+        w.querySelectorAll('.ts-img-q [data-v]').forEach(b => { b.disabled = !canImg; });
+        w.querySelector('.ts-img-q .nlui-choice')?.toggleAttribute('disabled', !canImg);
+    };
+    const preview = $id('avatar_load_preview');
+    const avWatch = preview ? new MutationObserver(refreshAvatar) : null;
+    avWatch?.observe(preview, { attributes: true, attributeFilter: ['src'] });
+    new MutationObserver(() => { if (!w.isConnected) avWatch?.disconnect(); }).observe(document.body, { childList: true });
+    w.querySelector('[data-act="avatar"]').addEventListener('click', () => $id('add_avatar_button')?.click());
     setTimeout(() => ta.focus(), 50);
 
     let mode = 'new';
     const setMode = (m) => {
         mode = m;
         w.querySelectorAll('.ts-mode [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-        w.querySelector('.ts-new-only').hidden = m !== 'new';
+        w.querySelectorAll('.ts-new-only').forEach(el => { el.hidden = m !== 'new'; });
         w.querySelector('.ts-mode-hint').textContent = m === 'new'
             ? t('Нейросеть напишет персонажа с нуля')
             : t('Нейросеть предложит правки, вы подтвердите каждую');

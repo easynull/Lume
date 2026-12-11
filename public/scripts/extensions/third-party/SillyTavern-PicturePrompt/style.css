@@ -166,7 +166,7 @@
     padding: 0.3rem 0.4rem;
     font-size: 0.75rem;
     color: #fff;
-    background: rgba(255,255,255,0.12);
+    background: rgba(var(--nlui-ink, 255, 255, 255), 0.12);
     border-radius: 0;
     outline: 1px solid var(--text-color-accent);
     box-sizing: border-box;
